@@ -460,6 +460,7 @@ display:
     color_order: rgb
     invert_colors: false
     update_interval: 1s
+    auto_clear_enabled: false   # the lambda fills the whole buffer itself
     rotation: 90           # clockwise; panel is mounted rotated in the case
     # GC9B72 init, minus its final [0x36, 0x00] so that rotation: keeps working.
     init_sequence:
@@ -538,7 +539,6 @@ display:
       // Normal: dark dial, light hands. Inverted: light dial, dark hands.
       // Inverted view applies only to the analog face; digital faces are always dark.
       const bool inv = !digital && (night ? id(night_inverted).state : id(inverted_view).state);
-      const Color BG      = inv ? Color(255, 255, 255) : Color(0, 0, 0);
       const Color FACE    = inv ? Color(242, 240, 234) : Color(18, 20, 26);
       const Color RIM     = inv ? Color(160, 162, 170) : Color(70, 74, 86);
       const Color TICK    = inv ? Color(120, 122, 130) : Color(120, 124, 136);
@@ -565,9 +565,11 @@ display:
         it.filled_triangle(x1, y1, x3, y3, x4, y4, c);
       };
 
-      it.fill(BG);
-      it.filled_circle(CX, CY, 179, RIM);
-      it.filled_circle(CX, CY, 175, FACE);
+      // fill() is a fast buffer fill; filled_circle() draws pixel by pixel and
+      // took ~100 ms per full-size circle, so the face is filled and only the
+      // rim is drawn as a ring. The corners outside the round glass aren't visible.
+      it.fill(FACE);
+      it.filled_ring(CX, CY, 175, 179, RIM);
 
       auto now = id(clock_time).now();
       const bool show_sec = id(show_seconds).state;
@@ -592,8 +594,8 @@ display:
           const bool ghosts = gk > 0.0f;
           const Color GHOST = Color(LIT.r * gk, LIT.g * gk, LIT.b * gk);
           const Color LBG   = Color(0, 0, 0);
-          it.filled_circle(CX, CY, 179, Color(40, 40, 44));
-          it.filled_circle(CX, CY, 175, LBG);
+          it.fill(LBG);
+          it.filled_ring(CX, CY, 175, 179, Color(40, 40, 44));
 
           for (int i = 0; i < 60; i++) {
             float a = i * (float) M_PI / 30.0f;
