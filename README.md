@@ -1,1 +1,114 @@
-# ESPHome Clock for GeekMagic Radar 360
+# GeekMagic Radar 360 — ESPHome clock
+
+`radar360-clock.yaml` turns the GeekMagic Radar 360 (model RD03, stock firmware id `radar21en`) into an analog clock. It has:
+
+- time synced over the internet (SNTP)
+- a date window
+- a second hand you can switch on or off
+- a dimmable backlight
+- controls on the front button
+
+![Clock preview](images/clock-preview@2x.png)
+
+## Hardware
+
+The pin map and panel init sequence come from [scottbambrick/esphome-geekmagic-radar-360](https://github.com/scottbambrick/esphome-geekmagic-radar-360) (MIT licensed). That project worked them out on a real unit. The init sequence was originally ported from xboot via [MaliosDark/Arduino_GC9B72](https://github.com/MaliosDark/Arduino_GC9B72).
+
+| Function | GPIO | Notes |
+|---|---|---|
+| SPI CLK | 12 | 4-wire SPI, mode 0, 20 MHz |
+| SPI MOSI | 11 | write-only, no MISO |
+| DC | 13 | |
+| RST | 8 | |
+| CS | — | tied low on the board; don't set `cs_pin` |
+| TE | 15 | panel output; not used here |
+| Backlight | 5 | **active LOW**, PWM-dimmable |
+| Button | 38 | active low, external pull-up |
+
+- **Panel:** 2.1" round IPS, 360×360, GC9B72-compatible controller.
+- **Chip:** ESP32-S3R8 with 8 MB octal PSRAM and 16 MB flash.
+- **Not present:** touch and I²C devices.
+- **USB-C:** carries power only, so there's no serial flashing or esptool backup.
+
+## Flashing (no cable needed)
+
+> ⚠️ **You can't go back to the stock firmware.** GeekMagic doesn't publish the stock firmware, and you can't back it up over USB. The first upload overwrites both OTA slots. Only flash this if you're happy to keep ESPHome.
+
+1. Set the device up with the stock app or web UI so it joins your Wi-Fi, and note its IP address.
+2. Create `secrets.yaml` next to the YAML:
+
+   ```yaml
+   wifi_ssid: "YourWiFi"
+   wifi_password: "YourPassword"
+   api_key: "<32-byte base64 key, e.g. from: openssl rand -base64 32>"
+   web_username: "admin"
+   web_password: "<choose a password>"
+   ```
+
+3. Compile, **keeping `name: radar21en`**. The stock updater rejects any image with a different project name.
+
+   ```bash
+   esphome compile radar360-clock.yaml
+   ```
+
+4. Upload the OTA image through the stock firmware's web updater:
+
+   ```bash
+   curl -X POST http://<device-ip>/api/ota -H 'Content-Type: application/octet-stream' --data-binary @.esphome/build/radar21en/build/firmware.ota.bin
+   ```
+
+   That is the path ESPHome 2026.11 uses. If it doesn't exist on your version, run `find .esphome -name firmware.ota.bin` to locate the file.
+
+5. The device reboots into ESPHome and appears in Home Assistant. Later updates go over normal ESPHome OTA, so you can change `name:` from then on.
+
+## Manual update from a browser
+
+Once ESPHome is running, the clock serves its own web page at `http://<device-ip>/`. It asks for the `web_username` and `web_password` from your `secrets.yaml`.
+
+1. Compile the firmware, or download it from the ESPHome dashboard in **OTA (legacy) format**.
+2. Open the page, scroll to **OTA Update**, choose the `.bin` file, and click **Update**.
+3. The clock reboots into the new firmware.
+
+Upload the OTA file. The factory ("modern") file has the bootloader in front of the app, and the updater rejects it. If you only have a factory file, convert it first:
+
+```bash
+python3 factory2ota.py firmware.factory.bin
+```
+
+The same page also shows the backlight, the second-hand switch, the button state and the logs.
+
+## Controls
+
+| Action | Effect |
+|---|---|
+| Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
+| Long press (1–5 s) | Switches between analog and digital view |
+| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `LED color` (Red / Green), `Backlight`, `Show second hand`, `Inverted view`, night mode settings, `Button` sensor |
+
+The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments, so `Inverted view` affects only the analog and Modern faces. ESPHome needs the `fonts/` folder next to the YAML to compile. If you build in the ESPHome dashboard, copy `fonts/` into the dashboard's config folder too.
+
+### Night mode (automatic dimming)
+
+Night mode is set up in the **Night mode (automatic dimming)** group on the web page. The same settings also appear in Home Assistant.
+
+| Setting | Default | |
+|---|---|---|
+| Night mode enabled | on | |
+| Night start hour / minute | 22 : 00 | 24 h dropdowns |
+| Night brightness | 10 % | used from the start time |
+| Night end hour / minute | 07 : 00 | 24 h dropdowns |
+| Day brightness | 100 % | used from the end time |
+| Night clock style | Same as day | Analog, Digital modern, Digital 7-segment or Digital 14-segment during the night window |
+| Night inverted view | off | replaces `Inverted view` during the night window |
+
+- **Midnight:** a window that crosses midnight works (for example 22:30 → 06:45).
+- **0 %** turns the backlight off.
+- **Clock face at night:** inside the night window the clock uses `Night clock style` and `Night inverted view`. Outside it, it uses the normal `Clock style`, `Digital style` and `Inverted view`. If `Night clock style` is anything other than *Same as day*, a long press on the button at night changes only the daytime style.
+- **Start equal to end** disables the window.
+- **Manual changes:** brightness is applied when the window starts or ends, and whenever you change a setting. If you change the backlight by hand (button or web page), that brightness stays until the next start or end time.
+- **After a reboot:** settings survive reboots, and the right brightness is applied as soon as the clock has the time. Set your time zone with the `timezone` substitution. It defaults to `Europe/Oslo`.
+
+## Notes
+
+- A full redraw at 20 MHz takes about 0.1 s, which is fine for a clock that updates once a second. `data_rate: 40MHz` may also work if you want faster redraws.
+- The upstream GC9B72 init ends with `[0x36, 0x00]` (MADCTL). It's left out here, because sending it stops ESPHome's `rotation:` option from working.
