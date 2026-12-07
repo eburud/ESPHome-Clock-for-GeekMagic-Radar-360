@@ -45,13 +45,22 @@ The pin map and panel init sequence come from [scottbambrick/esphome-geekmagic-r
    web_password: "<choose a password>"
    ```
 
-3. Compile, **keeping `name: radar21en`**. The stock updater rejects any image with a different project name.
+3. Set your default timezone in the `substitutions` at the top of `radar360-clock.yaml`. It's `Europe/Oslo` unless you change it:
+
+   ```yaml
+   substitutions:
+     timezone: Europe/Oslo   # any full IANA name, e.g. America/New_York
+   ```
+
+   You can change the timezone later on the web page, too. See [Timezone](#timezone).
+
+4. Compile, **keeping `name: radar21en`**. The stock updater rejects any image with a different project name.
 
    ```bash
    esphome compile radar360-clock.yaml
    ```
 
-4. Upload the OTA image through the stock firmware's web updater:
+5. Upload the OTA image through the stock firmware's web updater:
 
    ```bash
    curl -X POST http://<device-ip>/api/ota -H 'Content-Type: application/octet-stream' --data-binary @.esphome/build/radar21en/build/firmware.ota.bin
@@ -59,7 +68,7 @@ The pin map and panel init sequence come from [scottbambrick/esphome-geekmagic-r
 
    That is the path ESPHome 2026.11 uses. If it doesn't exist on your version, run `find .esphome -name firmware.ota.bin` to locate the file.
 
-5. The device reboots into ESPHome and appears in Home Assistant. Later updates go over normal ESPHome OTA, so you can change `name:` from then on.
+6. The device reboots into ESPHome and appears in Home Assistant. Later updates go over normal ESPHome OTA, so you can change `name:` from then on.
 
 ## Manual update from a browser
 
@@ -100,7 +109,16 @@ The **Time** group on the web page picks the timezone with two dropdowns, coveri
 
 All ~600 names don't fit in one dropdown: the web page receives each setting as one message of at most 5 KB, so the clock swaps the city list whenever the region changes. **After you change the region, reload the page** to see the new region's cities. The clock switches to the region's first city right away, then to the city you pick. Home Assistant also picks up the new city list only when it reconnects to the clock.
 
-A change takes effect at once and survives reboots. The `timezone` substitution in the YAML (default `Europe/Oslo`) is the starting value. It must be a full IANA name. If it isn't recognized, the clock logs a warning and uses UTC.
+A change takes effect at once and survives reboots.
+
+**Default timezone:** `Europe/Oslo`. It's set by the `timezone` substitution at the top of `radar360-clock.yaml`, and it's used until you pick another timezone on the web page:
+
+```yaml
+substitutions:
+  timezone: Europe/Oslo
+```
+
+It must be a full IANA name, such as `Europe/London`, `America/New_York` or `UTC`. If the name isn't recognized, the clock logs a warning and uses UTC. A choice made on the web page always wins over this default, also after a reboot.
 
 The tables come from two generated files in the `radar360-clock/` folder next to the YAML (copy that folder to the ESPHome dashboard's config folder too):
 
