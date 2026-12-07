@@ -3,7 +3,7 @@
 `radar360-clock.yaml` turns the GeekMagic Radar 360 (model RD03, stock firmware id `radar21en`) into an analog clock. It has:
 
 - time synced over the internet (SNTP)
-- a date window
+- an optional date in `dd.mm.yyyy` format, which you can turn on or off separately for the analog and digital faces
 - a second hand you can switch on or off
 - a dimmable backlight
 - controls on the front button
@@ -83,9 +83,13 @@ The same page also shows the backlight, the second-hand switch, the button state
 |---|---|
 | Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
 | Long press (1–5 s) | Switches between analog and digital view |
-| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `LED color` (Red / Green), `Backlight`, `Show second hand`, `Inverted view`, night mode settings, `Button` sensor |
+| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, night mode settings, `Button` sensor |
 
-The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments, so `Inverted view` affects only the analog and Modern faces. ESPHome needs the `fonts/` folder next to the YAML to compile. If you build in the ESPHome dashboard, copy `fonts/` into the dashboard's config folder too.
+The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments. `Unlit segment brightness` sets how bright those are compared with the lit ones: 0 % hides them, 15 % is the default, and 100 % makes them as bright as the lit segments. `Inverted view` (and `Night inverted view`) affects only the analog face. All digital faces, Modern included, are always drawn dark. ESPHome needs the `fonts/` folder next to the YAML to compile. If you build in the ESPHome dashboard, copy `fonts/` into the dashboard's config folder too.
+
+The date is shown as `dd.mm.yyyy`. A leading zero in the day is shown as a space and the month keeps its zero, so 7 December 2026 shows as ` 7.12.2026`. On the analog face it sits below the centre, under the hands. It's off by default on the analog face and on by default on the digital faces.
+
+![Date on the analog, Modern, 7-segment and 14-segment faces](images/clock-preview-date.png)
 
 ### Night mode (automatic dimming)
 
@@ -99,7 +103,7 @@ Night mode is set up in the **Night mode (automatic dimming)** group on the web 
 | Night end hour / minute | 07 : 00 | 24 h dropdowns |
 | Day brightness | 100 % | used from the end time |
 | Night clock style | Same as day | Analog, Digital modern, Digital 7-segment or Digital 14-segment during the night window |
-| Night inverted view | off | replaces `Inverted view` during the night window |
+| Night inverted view | off | replaces `Inverted view` during the night window (analog face only) |
 
 - **Midnight:** a window that crosses midnight works (for example 22:30 → 06:45).
 - **0 %** turns the backlight off.

@@ -242,6 +242,20 @@ select:
 
 number:
   - platform: template
+    id: unlit_brightness
+    name: Unlit segment brightness
+    icon: mdi:brightness-6
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: 15
+    entity_category: config
+    web_server: { sorting_group_id: grp_display, sorting_weight: 2.5 }
+  - platform: template
     id: night_brightness
     name: Night brightness
     icon: mdi:brightness-4
@@ -309,6 +323,22 @@ switch:
     restore_mode: RESTORE_DEFAULT_OFF
     entity_category: config
     web_server: { sorting_group_id: grp_display, sorting_weight: 5 }
+  - platform: template
+    id: show_date_analog
+    name: Show date on analog clock
+    icon: mdi:calendar
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+    web_server: { sorting_group_id: grp_display, sorting_weight: 6 }
+  - platform: template
+    id: show_date_digital
+    name: Show date on digital clock
+    icon: mdi:calendar
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    web_server: { sorting_group_id: grp_display, sorting_weight: 7 }
   - platform: template
     id: auto_dim
     name: Night mode enabled
@@ -378,10 +408,16 @@ font:
     id: font_date
     size: 40
     bpp: 4
-    glyphs: "0123456789."
+    glyphs: " 0123456789."
+  - file: "gfonts://Roboto Condensed@400"
+    id: font_date_analog   # smaller date for the analog face
+    size: 26
+    bpp: 4
+    glyphs: " 0123456789."
   # LED-style faces: DSEG fonts by keshikan (SIL OFL 1.1, see fonts/DSEG-LICENSE.txt).
   # In DSEG "." is a zero-width decimal point, "8" lights all 7 segments and
   # "~" lights all 14 segments; these are drawn dimly as the unlit segments.
+  # "!" is a blank digit-wide space.
   - file: "fonts/DSEG7Classic-Bold.ttf"
     id: font_seg7_time
     size: 78
@@ -391,7 +427,7 @@ font:
     id: font_seg7_date
     size: 34
     bpp: 4
-    glyphs: "0123456789."
+    glyphs: "!0123456789."
   - file: "fonts/DSEG14Classic-Bold.ttf"
     id: font_seg14_time
     size: 78
@@ -401,7 +437,7 @@ font:
     id: font_seg14_date
     size: 34
     bpp: 4
-    glyphs: "0123456789.~"
+    glyphs: "!0123456789.~"
 
 # ------------------------------------------------------------------ display
 spi:
@@ -500,7 +536,8 @@ display:
       }
 
       // Normal: dark dial, light hands. Inverted: light dial, dark hands.
-      const bool inv = night ? id(night_inverted).state : id(inverted_view).state;
+      // Inverted view applies only to the analog face; digital faces are always dark.
+      const bool inv = !digital && (night ? id(night_inverted).state : id(inverted_view).state);
       const Color BG      = inv ? Color(255, 255, 255) : Color(0, 0, 0);
       const Color FACE    = inv ? Color(242, 240, 234) : Color(18, 20, 26);
       const Color RIM     = inv ? Color(160, 162, 170) : Color(70, 74, 86);
@@ -535,6 +572,12 @@ display:
       auto now = id(clock_time).now();
       const bool show_sec = id(show_seconds).state;
 
+      // Date as dd.mm.yyyy; a leading zero in the day becomes a space
+      // (" 7.12.2026"), the month keeps its zero ("17.03.2026").
+      char date[16] = "";
+      if (now.is_valid())
+        snprintf(date, sizeof(date), "%2d.%02d.%04d", now.day_of_month, now.month, now.year);
+
       // ------------------------------------------------------------ digital
       if (digital) {
 
@@ -543,7 +586,11 @@ display:
           const bool seg14 = dstyle == 2;
           const bool green = id(led_color).active_index().value_or(0) == 1;
           const Color LIT   = green ? Color(60, 255, 100) : Color(255, 40, 24);
-          const Color GHOST = green ? Color(8, 34, 14)    : Color(40, 7, 5);
+          // Unlit segments: the LED colour scaled by "Unlit segment brightness"
+          // (0 % hides them, 100 % makes them as bright as the lit ones).
+          const float gk = id(unlit_brightness).state / 100.0f;
+          const bool ghosts = gk > 0.0f;
+          const Color GHOST = Color(LIT.r * gk, LIT.g * gk, LIT.b * gk);
           const Color LBG   = Color(0, 0, 0);
           it.filled_circle(CX, CY, 179, Color(40, 40, 44));
           it.filled_circle(CX, CY, 175, LBG);
@@ -569,15 +616,18 @@ display:
           snprintf(buf, sizeof(buf), "%02d:%02d", now.hour, now.minute);
           strcpy(ghost, buf);
           for (char *p = ghost; *p; p++) if (*p >= '0' && *p <= '9') *p = all_on;
-          it.print(CX, CY - 18, ft_time, GHOST, TextAlign::CENTER, ghost, LBG);
+          if (ghosts) it.print(CX, CY - 18, ft_time, GHOST, TextAlign::CENTER, ghost, LBG);
           it.print(CX, CY - 18, ft_time, LIT,   TextAlign::CENTER, buf,   LBG);
 
-          // Date as d.m.yyyy, e.g. 5.12.2026 ("." is the digit's decimal point)
-          snprintf(buf, sizeof(buf), "%d.%d.%d", now.day_of_month, now.month, now.year);
-          strcpy(ghost, buf);
-          for (char *p = ghost; *p; p++) if (*p >= '0' && *p <= '9') *p = all_on;
-          it.print(CX, CY + 66, ft_date, GHOST, TextAlign::CENTER, ghost, LBG);
-          it.print(CX, CY + 66, ft_date, LIT,   TextAlign::CENTER, buf,   LBG);
+          // Date ("." is the digit's decimal point, "!" a blank digit)
+          if (id(show_date_digital).state) {
+            strcpy(buf, date);
+            if (buf[0] == ' ') buf[0] = '!';
+            strcpy(ghost, buf);
+            for (char *p = ghost; *p; p++) if ((*p >= '0' && *p <= '9') || *p == '!') *p = all_on;
+            if (ghosts) it.print(CX, CY + 66, ft_date, GHOST, TextAlign::CENTER, ghost, LBG);
+            it.print(CX, CY + 66, ft_date, LIT,   TextAlign::CENTER, buf,   LBG);
+          }
           return;
         }
 
@@ -597,9 +647,8 @@ display:
         char buf[16];
         snprintf(buf, sizeof(buf), "%02d:%02d", now.hour, now.minute);
         it.print(CX, CY - 14, id(font_digital), HAND, TextAlign::CENTER, buf, FACE);
-        // Date as d.m.yyyy, e.g. 5.12.2026
-        snprintf(buf, sizeof(buf), "%d.%d.%d", now.day_of_month, now.month, now.year);
-        it.print(CX, CY + 66, id(font_date), DIM, TextAlign::CENTER, buf, FACE);
+        if (id(show_date_digital).state)
+          it.print(CX, CY + 66, id(font_date), DIM, TextAlign::CENTER, date, FACE);
         return;
       }
 
@@ -626,6 +675,10 @@ display:
         it.filled_circle(CX, CY, 6, ACCENT);
         return;
       }
+
+      // Date below the centre, under the hands
+      if (id(show_date_analog).state)
+        it.print(CX, CY + 58, id(font_date_analog), DIM, TextAlign::CENTER, date, FACE);
 
       float sec  = now.second;
       float min  = now.minute + sec / 60.0f;
