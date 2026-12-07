@@ -6,7 +6,7 @@
 - an optional date in `dd.mm.yyyy` format, which you can turn on or off separately for the analog and digital faces
 - a second hand you can switch on or off
 - a dimmable backlight
-- controls on the button on the back
+- a button on the back side
 
 ![Clock preview](images/clock-preview@2x.png)
 
