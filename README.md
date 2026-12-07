@@ -1,1 +1,1 @@
-# ESPHome-Clock-for-GeekMagic-Radar-360
+# ESPHome Clock for GeekMagic Radar 360
