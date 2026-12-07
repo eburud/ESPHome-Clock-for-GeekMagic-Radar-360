@@ -255,6 +255,17 @@ select:
     entity_category: config
     web_server: { sorting_group_id: grp_display, sorting_weight: 1 }
   - platform: template
+    id: modern_theme
+    name: Modern color theme
+    icon: mdi:palette-swatch
+    optimistic: true
+    restore_value: true
+    initial_option: Graphite
+    # Same order as the THEMES table in the display lambda
+    options: [Graphite, Ocean, Forest, Sunset, Amber, Mono, Paper]
+    entity_category: config
+    web_server: { sorting_group_id: grp_display, sorting_weight: 1.5 }
+  - platform: template
     id: led_color
     name: LED color
     icon: mdi:palette
@@ -623,13 +634,35 @@ display:
       // Normal: dark dial, light hands. Inverted: light dial, dark hands.
       // Inverted view applies only to the analog face; digital faces are always dark.
       const bool inv = !digital && (night ? id(night_inverted).state : id(inverted_view).state);
-      const Color FACE    = inv ? Color(242, 240, 234) : Color(18, 20, 26);
-      const Color RIM     = inv ? Color(160, 162, 170) : Color(70, 74, 86);
-      const Color TICK    = inv ? Color(120, 122, 130) : Color(120, 124, 136);
-      const Color TICK_HR = inv ? Color(22, 22, 26)    : Color(235, 235, 240);
-      const Color HAND    = inv ? Color(22, 22, 26)    : Color(240, 240, 245);
-      const Color ACCENT  = inv ? Color(225, 64, 20)   : Color(255, 92, 40);
-      const Color DIM     = inv ? Color(100, 102, 110) : Color(150, 154, 166);
+      Color FACE    = inv ? Color(242, 240, 234) : Color(18, 20, 26);
+      Color RIM     = inv ? Color(160, 162, 170) : Color(70, 74, 86);
+      Color TICK    = inv ? Color(120, 122, 130) : Color(120, 124, 136);
+      Color TICK_HR = inv ? Color(22, 22, 26)    : Color(235, 235, 240);
+      Color HAND    = inv ? Color(22, 22, 26)    : Color(240, 240, 245);
+      Color ACCENT  = inv ? Color(225, 64, 20)   : Color(255, 92, 40);
+      Color DIM     = inv ? Color(100, 102, 110) : Color(150, 154, 166);
+
+      // Colour themes for the Modern digital face ("Modern color theme").
+      // Graphite is the default dark look; Paper is a light face.
+      if (digital && dstyle == 0) {
+        struct Theme { Color face, rim, tick, tick_hr, hand, accent, dim; };
+        static const Theme THEMES[] = {
+          // face             rim               tick              tick_hr           hand              accent            dim
+          {{18, 20, 26},    {70, 74, 86},     {120, 124, 136},  {235, 235, 240},  {240, 240, 245},  {255, 92, 40},    {150, 154, 166}},  // Graphite
+          {{6, 18, 36},     {30, 70, 110},    {40, 90, 130},    {120, 200, 240},  {220, 240, 255},  {0, 200, 255},    {110, 160, 200}},  // Ocean
+          {{8, 22, 14},     {40, 80, 55},     {50, 100, 70},    {160, 220, 170},  {225, 245, 230},  {120, 230, 90},   {120, 170, 130}},  // Forest
+          {{30, 10, 30},    {100, 40, 80},    {120, 60, 100},   {255, 180, 140},  {255, 235, 220},  {255, 90, 120},   {200, 130, 150}},  // Sunset
+          {{10, 8, 4},      {70, 50, 20},     {110, 75, 25},    {255, 190, 80},   {255, 176, 0},    {255, 120, 0},    {180, 130, 50}},   // Amber
+          {{0, 0, 0},       {60, 60, 60},     {90, 90, 90},     {255, 255, 255},  {255, 255, 255},  {255, 255, 255},  {160, 160, 160}},  // Mono
+          {{242, 240, 234}, {160, 162, 170},  {150, 150, 155},  {40, 40, 46},     {22, 22, 26},     {220, 50, 30},    {100, 102, 110}},  // Paper
+        };
+        const size_t t = id(modern_theme).active_index().value_or(0);
+        if (t < sizeof(THEMES) / sizeof(THEMES[0])) {
+          const Theme &th = THEMES[t];
+          FACE = th.face; RIM = th.rim; TICK = th.tick; TICK_HR = th.tick_hr;
+          HAND = th.hand; ACCENT = th.accent; DIM = th.dim;
+        }
+      }
 
       // Point on a circle; angle 0 = 12 o'clock, clockwise, in radians.
       auto px = [&](float a, float r) { return (int) lroundf(CX + r * sinf(a)); };

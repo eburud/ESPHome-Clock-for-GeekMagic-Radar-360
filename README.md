@@ -92,7 +92,11 @@ The same page also shows the backlight, the second-hand switch, the button state
 |---|---|
 | Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
 | Long press (1–5 s) | Switches between analog and digital view |
-| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Button` sensor |
+| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `Modern color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Button` sensor |
+
+The Modern digital style has seven colour themes, chosen with **Modern color theme**: Graphite (the default), Ocean, Forest, Sunset, Amber, Mono, and the light Paper. The theme sets the dial, rim, seconds ring, time, date and AM/PM colours. It doesn't affect the analog or LED faces.
+
+![Modern color themes](images/clock-preview-themes.png)
 
 The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `radar360-clock/fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments. `Unlit segment brightness` sets how bright those are compared with the lit ones: 0 % hides them, 15 % is the default, and 100 % makes them as bright as the lit segments. `Inverted view` (and `Night inverted view`) affects only the analog face. All digital faces, Modern included, are always drawn dark. ESPHome needs the `radar360-clock/` folder (fonts and timezone tables) next to the YAML to compile. If you build in the ESPHome dashboard, copy the whole `radar360-clock/` folder into the dashboard's config folder too.
 
