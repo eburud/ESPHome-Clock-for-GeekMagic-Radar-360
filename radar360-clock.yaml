@@ -200,6 +200,26 @@ select:
             auto r = id(tz_region).index_of(x.c_str(), x.size());
             return r.has_value() ? (int) tzdb::REGIONS[*r].first : id(tz_index);
   - platform: template
+    id: time_format
+    name: Time format
+    icon: mdi:clock-time-four-outline
+    optimistic: true
+    restore_value: true
+    initial_option: 24 hour
+    options: [24 hour, 12 hour (AM/PM)]
+    entity_category: config
+    web_server: { sorting_group_id: grp_time, sorting_weight: 3 }
+  - platform: template
+    id: date_format
+    name: Date format
+    icon: mdi:calendar-edit
+    optimistic: true
+    restore_value: true
+    initial_option: dd.mm.yyyy
+    options: [dd.mm.yyyy, dd/mm/yyyy, mm/dd/yyyy, yyyy-mm-dd, dd-mm-yyyy]
+    entity_category: config
+    web_server: { sorting_group_id: grp_time, sorting_weight: 4 }
+  - platform: template
     id: tz_city
     name: Timezone city
     icon: mdi:city
@@ -450,12 +470,17 @@ font:
     id: font_date
     size: 40
     bpp: 4
-    glyphs: " 0123456789."
+    glyphs: " 0123456789./-"
+  - file: "gfonts://Roboto Condensed@400"
+    id: font_ampm          # AM/PM on the Modern face
+    size: 26
+    bpp: 4
+    glyphs: "AMP"
   - file: "gfonts://Roboto Condensed@400"
     id: font_date_analog   # smaller date for the analog face
     size: 26
     bpp: 4
-    glyphs: " 0123456789."
+    glyphs: " 0123456789./-"
   # LED-style faces: DSEG fonts by keshikan (SIL OFL 1.1, see radar360-clock/fonts/DSEG-LICENSE.txt).
   # In DSEG "." is a zero-width decimal point, "8" lights all 7 segments and
   # "~" lights all 14 segments; these are drawn dimly as the unlit segments.
@@ -464,22 +489,39 @@ font:
     id: font_seg7_time
     size: 78
     bpp: 4
-    glyphs: "0123456789:"
+    glyphs: "!0123456789:"
   - file: "radar360-clock/fonts/DSEG7Classic-Bold.ttf"
     id: font_seg7_date
     size: 34
     bpp: 4
     glyphs: "!0123456789."
+  # Smaller date for formats whose separators take a full digit cell
+  # (dd/mm/yyyy etc.). DSEG7 has no "/", so "-" is drawn instead.
+  - file: "radar360-clock/fonts/DSEG7Classic-Bold.ttf"
+    id: font_seg7_date_s
+    size: 27
+    bpp: 4
+    glyphs: "!0123456789-"
   - file: "radar360-clock/fonts/DSEG14Classic-Bold.ttf"
     id: font_seg14_time
     size: 78
     bpp: 4
-    glyphs: "0123456789:~"
+    glyphs: "!0123456789:~"
   - file: "radar360-clock/fonts/DSEG14Classic-Bold.ttf"
     id: font_seg14_date
     size: 34
     bpp: 4
     glyphs: "!0123456789.~"
+  - file: "radar360-clock/fonts/DSEG14Classic-Bold.ttf"
+    id: font_seg14_date_s
+    size: 27
+    bpp: 4
+    glyphs: "!0123456789-/~"
+  - file: "radar360-clock/fonts/DSEG14Classic-Bold.ttf"
+    id: font_seg14_ampm    # AM/PM on both LED faces
+    size: 22
+    bpp: 4
+    glyphs: "AMP~"
 
 # ------------------------------------------------------------------ display
 spi:
@@ -616,11 +658,35 @@ display:
       auto now = id(clock_time).now();
       const bool show_sec = id(show_seconds).state;
 
-      // Date as dd.mm.yyyy; a leading zero in the day becomes a space
-      // (" 7.12.2026"), the month keeps its zero ("17.03.2026").
+      // Date in the selected format. In dd.mm.yyyy a leading zero in the day
+      // becomes a space (" 7.12.2026"); the other formats keep their zeros.
+      const int dfmt = id(date_format).active_index().value_or(0);
       char date[16] = "";
-      if (now.is_valid())
-        snprintf(date, sizeof(date), "%2d.%02d.%04d", now.day_of_month, now.month, now.year);
+      if (now.is_valid()) {
+        const int d = now.day_of_month, m = now.month, y = now.year;
+        switch (dfmt) {
+          case 1:  snprintf(date, sizeof(date), "%02d/%02d/%04d", d, m, y); break;
+          case 2:  snprintf(date, sizeof(date), "%02d/%02d/%04d", m, d, y); break;
+          case 3:  snprintf(date, sizeof(date), "%04d-%02d-%02d", y, m, d); break;
+          case 4:  snprintf(date, sizeof(date), "%02d-%02d-%04d", d, m, y); break;
+          default: snprintf(date, sizeof(date), "%2d.%02d.%04d", d, m, y); break;
+        }
+      }
+
+      // Time for the digital faces: 24 h "07:05", or 12 h " 7:05" + AM/PM.
+      const bool h12 = id(time_format).active_index().value_or(0) == 1;
+      char hhmm[8] = "";
+      const char *ampm = nullptr;
+      if (now.is_valid()) {
+        if (h12) {
+          int h = now.hour % 12;
+          if (h == 0) h = 12;
+          snprintf(hhmm, sizeof(hhmm), "%2d:%02d", h, now.minute);
+          ampm = now.hour < 12 ? "AM" : "PM";
+        } else {
+          snprintf(hhmm, sizeof(hhmm), "%02d:%02d", now.hour, now.minute);
+        }
+      }
 
       // ------------------------------------------------------------ digital
       if (digital) {
@@ -652,23 +718,37 @@ display:
           }
 
           auto *ft_time = seg14 ? id(font_seg14_time) : id(font_seg7_time);
-          auto *ft_date = seg14 ? id(font_seg14_date) : id(font_seg7_date);
+          // dd.mm.yyyy uses the zero-width decimal point; the other formats
+          // have full-width separators and need the smaller font to fit.
+          auto *ft_date = dfmt == 0 ? (seg14 ? id(font_seg14_date) : id(font_seg7_date))
+                                    : (seg14 ? id(font_seg14_date_s) : id(font_seg7_date_s));
           const char all_on = seg14 ? '~' : '8';
 
-          // Unlit segments first, then the lit digits on top.
+          // LED text: a space becomes "!" (a blank digit), "/" becomes "-" on
+          // 7-segment. The ghost lights every segment of each digit cell.
           char buf[16], ghost[16];
-          snprintf(buf, sizeof(buf), "%02d:%02d", now.hour, now.minute);
-          strcpy(ghost, buf);
-          for (char *p = ghost; *p; p++) if (*p >= '0' && *p <= '9') *p = all_on;
+          auto led = [&](const char *src) {
+            strcpy(buf, src);
+            for (char *p = buf; *p; p++) {
+              if (*p == ' ') *p = '!';
+              if (*p == '/' && !seg14) *p = '-';
+            }
+            strcpy(ghost, buf);
+            for (char *p = ghost; *p; p++)
+              if ((*p >= '0' && *p <= '9') || *p == '!' || *p == '-' || *p == '/') *p = all_on;
+          };
+
+          // Unlit segments first, then the lit digits on top.
+          led(hhmm);
           if (ghosts) it.print(CX, CY - 18, ft_time, GHOST, TextAlign::CENTER, ghost, LBG);
           it.print(CX, CY - 18, ft_time, LIT,   TextAlign::CENTER, buf,   LBG);
+          if (ampm != nullptr) {
+            if (ghosts) it.print(CX, CY - 82, id(font_seg14_ampm), GHOST, TextAlign::CENTER, "~~", LBG);
+            it.print(CX, CY - 82, id(font_seg14_ampm), LIT, TextAlign::CENTER, ampm, LBG);
+          }
 
-          // Date ("." is the digit's decimal point, "!" a blank digit)
           if (id(show_date_digital).state) {
-            strcpy(buf, date);
-            if (buf[0] == ' ') buf[0] = '!';
-            strcpy(ghost, buf);
-            for (char *p = ghost; *p; p++) if ((*p >= '0' && *p <= '9') || *p == '!') *p = all_on;
+            led(date);
             if (ghosts) it.print(CX, CY + 66, ft_date, GHOST, TextAlign::CENTER, ghost, LBG);
             it.print(CX, CY + 66, ft_date, LIT,   TextAlign::CENTER, buf,   LBG);
           }
@@ -688,9 +768,11 @@ display:
           it.print(CX, CY, id(font_small), DIM, TextAlign::CENTER, "SYNCING TIME");
           return;
         }
-        char buf[16];
-        snprintf(buf, sizeof(buf), "%02d:%02d", now.hour, now.minute);
-        it.print(CX, CY - 14, id(font_digital), HAND, TextAlign::CENTER, buf, FACE);
+        // 12 h: no leading space here, Roboto's space is narrower than a digit
+        it.print(CX, CY - 14, id(font_digital), HAND, TextAlign::CENTER,
+                 hhmm[0] == ' ' ? hhmm + 1 : hhmm, FACE);
+        if (ampm != nullptr)
+          it.print(CX, CY - 82, id(font_ampm), DIM, TextAlign::CENTER, ampm, FACE);
         if (id(show_date_digital).state)
           it.print(CX, CY + 66, id(font_date), DIM, TextAlign::CENTER, date, FACE);
         return;

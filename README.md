@@ -92,13 +92,24 @@ The same page also shows the backlight, the second-hand switch, the button state
 |---|---|
 | Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
 | Long press (1–5 s) | Switches between analog and digital view |
-| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, night mode settings, `Button` sensor |
+| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Button` sensor |
 
 The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `radar360-clock/fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments. `Unlit segment brightness` sets how bright those are compared with the lit ones: 0 % hides them, 15 % is the default, and 100 % makes them as bright as the lit segments. `Inverted view` (and `Night inverted view`) affects only the analog face. All digital faces, Modern included, are always drawn dark. ESPHome needs the `radar360-clock/` folder (fonts and timezone tables) next to the YAML to compile. If you build in the ESPHome dashboard, copy the whole `radar360-clock/` folder into the dashboard's config folder too.
 
-The date is shown as `dd.mm.yyyy`. A leading zero in the day is shown as a space and the month keeps its zero, so 7 December 2026 shows as ` 7.12.2026`. On the analog face it sits below the centre, under the hands. It's off by default on the analog face and on by default on the digital faces.
+### Time and date format
+
+The **Time** group on the web page also sets the formats:
+
+- **Time format:** `24 hour` (default) or `12 hour (AM/PM)`. With 12 h, the digital faces show the hour without a leading zero and a small `AM`/`PM` above the time. The analog face isn't affected.
+- **Date format:** `dd.mm.yyyy` (default), `dd/mm/yyyy`, `mm/dd/yyyy`, `yyyy-mm-dd` or `dd-mm-yyyy`. It applies to the date on both the analog and digital faces.
+
+In `dd.mm.yyyy` a leading zero in the day is shown as a space, so 7 December 2026 shows as ` 7.12.2026`. The other formats keep their leading zeros. On the 7- and 14-segment faces the dots in `dd.mm.yyyy` are the digits' decimal points. The other formats use a smaller font so their full-width separators fit, and the 7-segment font has no `/`, so it shows `-` instead.
+
+On the analog face the date sits below the centre, under the hands. Show it with `Show date on analog clock` (off by default) and `Show date on digital clock` (on by default).
 
 ![Date on the analog, Modern, 7-segment and 14-segment faces](images/clock-preview-date.png)
+
+![12 h time and other date formats on the Modern, 7-segment and 14-segment faces](images/clock-preview-formats.png)
 
 ### Timezone
 
