@@ -6,7 +6,7 @@
 - an optional date in `dd.mm.yyyy` format, which you can turn on or off separately for the analog and digital faces
 - a second hand you can switch on or off
 - a dimmable backlight
-- controls on the front button
+- controls on the button on the back
 
 ![Clock preview](images/clock-preview@2x.png)
 
@@ -85,11 +85,35 @@ The same page also shows the backlight, the second-hand switch, the button state
 | Long press (1–5 s) | Switches between analog and digital view |
 | Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, night mode settings, `Button` sensor |
 
-The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments. `Unlit segment brightness` sets how bright those are compared with the lit ones: 0 % hides them, 15 % is the default, and 100 % makes them as bright as the lit segments. `Inverted view` (and `Night inverted view`) affects only the analog face. All digital faces, Modern included, are always drawn dark. ESPHome needs the `fonts/` folder next to the YAML to compile. If you build in the ESPHome dashboard, copy `fonts/` into the dashboard's config folder too.
+The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `radar360-clock/fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments. `Unlit segment brightness` sets how bright those are compared with the lit ones: 0 % hides them, 15 % is the default, and 100 % makes them as bright as the lit segments. `Inverted view` (and `Night inverted view`) affects only the analog face. All digital faces, Modern included, are always drawn dark. ESPHome needs the `radar360-clock/` folder (fonts and timezone tables) next to the YAML to compile. If you build in the ESPHome dashboard, copy the whole `radar360-clock/` folder into the dashboard's config folder too.
 
 The date is shown as `dd.mm.yyyy`. A leading zero in the day is shown as a space and the month keeps its zero, so 7 December 2026 shows as ` 7.12.2026`. On the analog face it sits below the centre, under the hands. It's off by default on the analog face and on by default on the digital faces.
 
 ![Date on the analog, Modern, 7-segment and 14-segment faces](images/clock-preview-date.png)
+
+### Timezone
+
+The **Time** group on the web page picks the timezone with two dropdowns, covering every IANA timezone (597 in tzdata 2026f). Daylight saving time is handled automatically.
+
+- **Timezone region:** Africa, America, Antarctica, Asia, Atlantic, Australia, Europe, Indian, Pacific, or Other. Other holds UTC, `Etc/GMT±n` and older names such as `US/Eastern`.
+- **Timezone city:** the cities in that region.
+
+All ~600 names don't fit in one dropdown: the web page receives each setting as one message of at most 5 KB, so the clock swaps the city list whenever the region changes. **After you change the region, reload the page** to see the new region's cities. The clock switches to the region's first city right away, then to the city you pick. Home Assistant also picks up the new city list only when it reconnects to the clock.
+
+A change takes effect at once and survives reboots. The `timezone` substitution in the YAML (default `Europe/Oslo`) is the starting value. It must be a full IANA name. If it isn't recognized, the clock logs a warning and uses UTC.
+
+The tables come from two generated files in the `radar360-clock/` folder next to the YAML (copy that folder to the ESPHome dashboard's config folder too):
+
+- `radar360-clock/timezone_regions.yaml` holds the region dropdown options.
+- `radar360-clock/timezones.h` holds the DST rules, names and city lists.
+
+To refresh them after a tzdata update, run the generator with ESPHome's own Python:
+
+```bash
+$(brew --prefix esphome)/libexec/bin/python3 tools/gen_timezones.py
+```
+
+The clock saves your choice as a position in the list, so after regenerating, check the timezone setting once.
 
 ### Night mode (automatic dimming)
 
@@ -98,19 +122,20 @@ Night mode is set up in the **Night mode (automatic dimming)** group on the web 
 | Setting | Default | |
 |---|---|---|
 | Night mode enabled | on | |
-| Night start hour / minute | 22 : 00 | 24 h dropdowns |
+| Night start | 22:00 | one `hh:mm` time field |
 | Night brightness | 10 % | used from the start time |
-| Night end hour / minute | 07 : 00 | 24 h dropdowns |
+| Night end | 07:00 | one `hh:mm` time field |
 | Day brightness | 100 % | used from the end time |
 | Night clock style | Same as day | Analog, Digital modern, Digital 7-segment or Digital 14-segment during the night window |
 | Night inverted view | off | replaces `Inverted view` during the night window (analog face only) |
 
+- **Time format:** the time fields use your browser's time picker. They show 24 h when the browser or OS uses a 24 h locale.
 - **Midnight:** a window that crosses midnight works (for example 22:30 → 06:45).
 - **0 %** turns the backlight off.
 - **Clock face at night:** inside the night window the clock uses `Night clock style` and `Night inverted view`. Outside it, it uses the normal `Clock style`, `Digital style` and `Inverted view`. If `Night clock style` is anything other than *Same as day*, a long press on the button at night changes only the daytime style.
 - **Start equal to end** disables the window.
 - **Manual changes:** brightness is applied when the window starts or ends, and whenever you change a setting. If you change the backlight by hand (button or web page), that brightness stays until the next start or end time.
-- **After a reboot:** settings survive reboots, and the right brightness is applied as soon as the clock has the time. Set your time zone with the `timezone` substitution. It defaults to `Europe/Oslo`.
+- **After a reboot:** settings survive reboots, and the right brightness is applied as soon as the clock has the time. Set your time zone as described in [Timezone](#timezone).
 
 ## Notes
 
