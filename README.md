@@ -174,3 +174,7 @@ Night mode is set up in the **Night mode (automatic dimming)** group on the web 
 
 - A full redraw at 20 MHz takes about 0.1 s, which is fine for a clock that updates once a second. `data_rate: 40MHz` may also work if you want faster redraws.
 - The upstream GC9B72 init ends with `[0x36, 0x00]` (MADCTL). It's left out here, because sending it stops ESPHome's `rotation:` option from working.
+
+## License
+
+This project is released under the [MIT License](LICENSE). The DSEG fonts in `radar360-clock/fonts/` keep their own license, the SIL Open Font License 1.1 (see `radar360-clock/fonts/DSEG-LICENSE.txt`).
