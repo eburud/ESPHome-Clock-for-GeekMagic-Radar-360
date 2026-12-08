@@ -2,12 +2,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-`dist/radar360-clock.yaml` turns the GeekMagic Radar 360 (model RD03, stock firmware id `radar21en`) into an analog clock. It has:
+`dist/radar360-clock.yaml` turns the GeekMagic Radar 360 (model RD03, stock firmware id `radar21en`) into an analog and digital clock. It has:
 
-- time synced over the internet (SNTP)
-- an optional date in `dd.mm.yyyy` format, which you can turn on or off separately for the analog and digital faces
+- an analog face and three digital faces: Modern (with colour themes), 7-segment and 14-segment LED
+- time synced over the internet (SNTP), with a timezone you can pick on the web page
+- 24-hour or 12-hour (AM/PM) time, and an optional date in common formats, which you can turn on or off separately for the analog and digital faces
 - a second hand you can switch on or off
-- a dimmable backlight
+- a dimmable backlight, with a night mode that has its own brightness and clock style
 - a button on the back side
 
 ![Clock preview](images/clock-preview@2x.png)
