@@ -91,6 +91,10 @@ safe_mode:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  # Lower transmit power (default ~20 dB). Wi-Fi transmit bursts draw current
+  # spikes that can make the screen blink dark on USB power. Raise it again
+  # if the signal gets too weak where the clock stands.
+  output_power: 13dB
   ap:
     ssid: "Radar360 Clock Fallback"
 
