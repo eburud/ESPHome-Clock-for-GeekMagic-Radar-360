@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-`radar360-clock.yaml` turns the GeekMagic Radar 360 (model RD03, stock firmware id `radar21en`) into an analog clock. It has:
+`dist/radar360-clock.yaml` turns the GeekMagic Radar 360 (model RD03, stock firmware id `radar21en`) into an analog clock. It has:
 
 - time synced over the internet (SNTP)
 - an optional date in `dd.mm.yyyy` format, which you can turn on or off separately for the analog and digital faces
@@ -37,7 +37,7 @@ The pin map and panel init sequence come from [scottbambrick/esphome-geekmagic-r
 > ⚠️ **You can't go back to the stock firmware.** GeekMagic doesn't publish the stock firmware, and you can't back it up over USB. The first upload overwrites both OTA slots. Only flash this if you're happy to keep ESPHome.
 
 1. Set the device up with the stock app or web UI so it joins your Wi-Fi, and note its IP address.
-2. Create `secrets.yaml` next to the YAML:
+2. Create `dist/secrets.yaml` next to the YAML. You can copy `dist/secrets.template.yaml` to start:
 
    ```yaml
    wifi_ssid: "YourWiFi"
@@ -47,7 +47,7 @@ The pin map and panel init sequence come from [scottbambrick/esphome-geekmagic-r
    web_password: "<choose a password>"
    ```
 
-3. Set your default timezone in the `substitutions` at the top of `radar360-clock.yaml`. It's `Europe/Oslo` unless you change it:
+3. Set your default timezone in the `substitutions` at the top of `dist/radar360-clock.yaml`. It's `Europe/Oslo` unless you change it:
 
    ```yaml
    substitutions:
@@ -59,16 +59,16 @@ The pin map and panel init sequence come from [scottbambrick/esphome-geekmagic-r
 4. Compile, **keeping `name: radar21en`**. The stock updater rejects any image with a different project name.
 
    ```bash
-   esphome compile radar360-clock.yaml
+   esphome compile dist/radar360-clock.yaml
    ```
 
 5. Upload the OTA image through the stock firmware's web updater:
 
    ```bash
-   curl -X POST http://<device-ip>/api/ota -H 'Content-Type: application/octet-stream' --data-binary @.esphome/build/radar21en/build/firmware.ota.bin
+   curl -X POST http://<device-ip>/api/ota -H 'Content-Type: application/octet-stream' --data-binary @dist/.esphome/build/radar21en/build/firmware.ota.bin
    ```
 
-   That is the path ESPHome 2026.11 uses. If it doesn't exist on your version, run `find .esphome -name firmware.ota.bin` to locate the file.
+   That is the path ESPHome 2026.11 uses. If it doesn't exist on your version, run `find dist/.esphome -name firmware.ota.bin` to locate the file.
 
 6. The device reboots into ESPHome and appears in Home Assistant. Later updates go over normal ESPHome OTA, so you can change `name:` from then on.
 
@@ -100,7 +100,7 @@ The Modern digital style has seven colour themes, chosen with **Modern color the
 
 ![Modern color themes](images/clock-preview-themes.png)
 
-The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `radar360-clock/fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments. `Unlit segment brightness` sets how bright those are compared with the lit ones: 0 % hides them, 15 % is the default, and 100 % makes them as bright as the lit segments. `Inverted view` (and `Night inverted view`) affects only the analog face. All digital faces, Modern included, are always drawn dark. ESPHome needs the `radar360-clock/` folder (fonts and timezone tables) next to the YAML to compile. If you build in the ESPHome dashboard, copy the whole `radar360-clock/` folder into the dashboard's config folder too.
+The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `dist/radar360-clock/fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments. `Unlit segment brightness` sets how bright those are compared with the lit ones: 0 % hides them, 15 % is the default, and 100 % makes them as bright as the lit segments. `Inverted view` (and `Night inverted view`) affects only the analog face. All digital faces, Modern included, are always drawn dark. ESPHome needs the `radar360-clock/` folder (fonts and timezone tables) next to the YAML to compile. If you build in the ESPHome dashboard, copy everything in `dist/` (the YAML and the `radar360-clock/` folder) into the dashboard's config folder.
 
 ### Time and date format
 
@@ -128,7 +128,7 @@ All ~600 names don't fit in one dropdown: the web page receives each setting as 
 
 A change takes effect at once and survives reboots.
 
-**Default timezone:** `Europe/Oslo`. It's set by the `timezone` substitution at the top of `radar360-clock.yaml`, and it's used until you pick another timezone on the web page:
+**Default timezone:** `Europe/Oslo`. It's set by the `timezone` substitution at the top of `dist/radar360-clock.yaml`, and it's used until you pick another timezone on the web page:
 
 ```yaml
 substitutions:
@@ -137,10 +137,10 @@ substitutions:
 
 It must be a full IANA name, such as `Europe/London`, `America/New_York` or `UTC`. If the name isn't recognized, the clock logs a warning and uses UTC. A choice made on the web page always wins over this default, also after a reboot.
 
-The tables come from two generated files in the `radar360-clock/` folder next to the YAML (copy that folder to the ESPHome dashboard's config folder too):
+The tables come from two generated files in `dist/radar360-clock/`, next to the YAML (copy that folder to the ESPHome dashboard's config folder too):
 
-- `radar360-clock/timezone_regions.yaml` holds the region dropdown options.
-- `radar360-clock/timezones.h` holds the DST rules, names and city lists.
+- `dist/radar360-clock/timezone_regions.yaml` holds the region dropdown options.
+- `dist/radar360-clock/timezones.h` holds the DST rules, names and city lists.
 
 To refresh them after a tzdata update, run the generator with ESPHome's own Python:
 
@@ -179,4 +179,4 @@ Night mode is set up in the **Night mode (automatic dimming)** group on the web 
 
 ## License
 
-This project is released under the [MIT License](LICENSE). The DSEG fonts in `radar360-clock/fonts/` keep their own license, the SIL Open Font License 1.1 (see `radar360-clock/fonts/DSEG-LICENSE.txt`).
+This project is released under the [MIT License](LICENSE). The DSEG fonts in `dist/radar360-clock/fonts/` keep their own license, the SIL Open Font License 1.1 (see `dist/radar360-clock/fonts/DSEG-LICENSE.txt`).

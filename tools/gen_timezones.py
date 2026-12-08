@@ -9,7 +9,7 @@ The web page can't show all ~600 names in one dropdown (each entity is sent
 as one JSON message of at most 5 KB), so the timezones are split into a
 Region dropdown and a City dropdown whose options the clock swaps at runtime.
 
-Writes two files to the radar360-clock/ folder next to the YAML:
+Writes two files to dist/radar360-clock/, next to the YAML:
 
   timezone_regions.yaml  the Region dropdown options
   timezones.h            rules, full names, city labels and region ranges
@@ -29,7 +29,7 @@ from aioesphomeapi.posix_tz import parse_posix_tz
 from esphome.components.time import _extract_tz_string, _load_tzdata
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "radar360-clock"  # folder next to radar360-clock.yaml
+OUT = ROOT / "dist" / "radar360-clock"  # folder next to radar360-clock.yaml
 SKIP = {"Factory", "localtime", "posixrules"}
 # IANA areas that get their own Region; everything else (UTC, Etc/GMT+5,
 # legacy names like US/Eastern) goes under "Other" with its full name.
