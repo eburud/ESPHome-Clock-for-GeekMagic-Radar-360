@@ -6,7 +6,7 @@ otadata + app). The OTA image is only the app. This script reads the
 partition table, finds the first app partition, and cuts the app image
 out at its exact length (segments + checksum + optional SHA-256).
 
-Usage:  python3 factory2ota.py firmware.factory.bin [firmware.ota.bin]
+Usage:  python3 tools/factory2ota.py firmware.factory.bin [firmware.ota.bin]
 """
 import hashlib
 import struct

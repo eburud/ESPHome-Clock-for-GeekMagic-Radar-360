@@ -83,7 +83,7 @@ Once ESPHome is running, the clock serves its own web page at `http://<device-ip
 Upload the OTA file. The factory ("modern") file has the bootloader in front of the app, and the updater rejects it. If you only have a factory file, convert it first:
 
 ```bash
-python3 factory2ota.py firmware.factory.bin
+python3 tools/factory2ota.py firmware.factory.bin
 ```
 
 The same page also shows the backlight, the second-hand switch, the button state and the logs.
