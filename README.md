@@ -1,5 +1,7 @@
 # GeekMagic Radar 360 — ESPHome clock
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 `radar360-clock.yaml` turns the GeekMagic Radar 360 (model RD03, stock firmware id `radar21en`) into an analog clock. It has:
 
 - time synced over the internet (SNTP)
