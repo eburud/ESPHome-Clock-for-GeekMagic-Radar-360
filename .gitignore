@@ -4,3 +4,5 @@
 .esphome/
 /dist/secrets.yaml
 .DS_Store
+# ESPHome recreates a .gitignore next to the YAML when one is missing; keep the rules here instead
+/dist/.gitignore
