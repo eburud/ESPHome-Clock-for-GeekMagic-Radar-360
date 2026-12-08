@@ -38,7 +38,7 @@ The pin map and panel init sequence come from [scottbambrick/esphome-geekmagic-r
 > ⚠️ **You can't go back to the stock firmware.** GeekMagic doesn't publish the stock firmware, and you can't back it up over USB. The first upload overwrites both OTA slots. Only flash this if you're happy to keep ESPHome.
 
 1. Set the device up with the stock app or web UI so it joins your Wi-Fi, and note its IP address.
-2. Create `dist/secrets.yaml` next to the YAML. You can copy `dist/secrets.template.yaml` to start:
+2. Create `dist/secrets.yaml` next to the YAML. You can start from `secrets.template.yaml` in the repo root (`cp secrets.template.yaml dist/secrets.yaml`):
 
    ```yaml
    wifi_ssid: "YourWiFi"
