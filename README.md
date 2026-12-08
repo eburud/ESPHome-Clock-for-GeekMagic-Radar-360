@@ -95,6 +95,7 @@ The same page also shows the backlight, the second-hand switch, the button state
 |---|---|
 | Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
 | Long press (1–5 s) | Switches between analog and digital view |
+| Hold for 10 s | Reboots the clock (the backlight goes off just before it restarts) |
 | Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `Modern color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Button` sensor |
 
 The Modern digital style has seven colour themes, chosen with **Modern color theme**: Graphite (the default), Ocean, Forest, Sunset, Amber, Mono, and the light Paper. The theme sets the dial, rim, seconds ring, time, date and AM/PM colours. It doesn't affect the analog or LED faces.

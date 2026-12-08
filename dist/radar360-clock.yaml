@@ -126,6 +126,25 @@ globals:
     initial_value: "-1"
 
 script:
+  # Hold the back button for 10 s to reboot. Started on press, stopped on
+  # release, so it only fires while the button is still held down.
+  - id: hold_to_reboot
+    mode: restart
+    then:
+      - delay: 10s
+      - if:
+          condition:
+            binary_sensor.is_on: back_button
+          then:
+            - logger.log:
+                level: WARN
+                tag: button
+                format: "Button held for 10 s, rebooting"
+            - light.turn_off:
+                id: backlight
+                transition_length: 0s
+            - delay: 200ms
+            - lambda: App.safe_reboot();
   - id: apply_timezone
     parameters:
       idx: int
@@ -440,6 +459,10 @@ binary_sensor:
     pin:
       number: GPIO38
       inverted: true   # active low, board has an external pull-up
+    on_press:
+      - script.execute: hold_to_reboot
+    on_release:
+      - script.stop: hold_to_reboot
     on_click:
       # Short press: dim 100% -> 40% -> 15% -> 100% (from off: 100%)
       - min_length: 20ms
