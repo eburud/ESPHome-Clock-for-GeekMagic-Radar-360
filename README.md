@@ -96,7 +96,7 @@ The same page also shows the backlight, the second-hand switch, the button state
 | Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
 | Long press (1–5 s) | Switches between analog and digital view |
 | Hold for 10 s | Reboots the clock (the backlight goes off just before it restarts) |
-| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `Modern color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Button` sensor |
+| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `Modern color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Wi-Fi transmit power`, `Button` sensor |
 
 The Modern digital style has seven colour themes, chosen with **Modern color theme**: Graphite (the default), Ocean, Forest, Sunset, Amber, Mono, and the light Paper. The theme sets the dial, rim, seconds ring, time, date and AM/PM colours. It doesn't affect the analog or LED faces.
 
@@ -173,6 +173,18 @@ Night mode is set up in the **Night mode (automatic dimming)** group on the web 
 - **Start equal to end** disables the window.
 - **Manual changes:** brightness is applied when the window starts or ends, and whenever you change a setting. If you change the backlight by hand (button or web page), that brightness stays until the next start or end time.
 - **After a reboot:** settings survive reboots, and the right brightness is applied as soon as the clock has the time. Set your time zone as described in [Timezone](#timezone).
+
+### Wi-Fi transmit power
+
+`Wi-Fi transmit power`, in the Wi-Fi group on the web page, sets how strongly the clock transmits, in 3 dB steps. Each step doubles the power:
+
+| Setting | 2 dBm | 5 dBm | 8 dBm | 11 dBm | 14 dBm | 17 dBm | 20 dBm |
+|---|---|---|---|---|---|---|---|
+| Power | 2 mW | 3 mW | 6 mW | 13 mW | 25 mW | 50 mW | 100 mW |
+
+The default is 14 dBm (25 mW). Lower power means smaller current spikes when the radio transmits, which can stop the screen from blinking dark on a weak USB supply. Raise it if the clock is far from the router and the connection is unstable. A change applies at once and is kept after a reboot.
+
+The clock can't be reflashed over USB, so a setting too low to reach the router could lock you out. To prevent that, if Wi-Fi stays down for 60 seconds the clock switches to full power (20 dBm) and logs a warning. It stays at full power until the next reboot or until you change the setting again.
 
 ## Notes
 

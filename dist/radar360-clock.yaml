@@ -29,6 +29,7 @@ esphome:
   # DST rules, names and regions for every timezone (tools/gen_timezones.py)
   includes:
     - radar360-clock/timezones.h
+    - <esp_wifi.h>   # Wi-Fi transmit power setting
   on_boot:
     # Early, before the display's first redraw. A full frame takes ~100-300 ms
     # (SPI at 20 MHz, longer while the web page loads), so ESPHome's default
@@ -85,16 +86,15 @@ web_server:
     - id: grp_night
       name: Night mode (automatic dimming)
       sorting_weight: 20
+    - id: grp_wifi
+      name: Wi-Fi
+      sorting_weight: 30
 
 safe_mode:
 
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
-  # Lower transmit power (default ~20 dB). Wi-Fi transmit bursts draw current
-  # spikes that can make the screen blink dark on USB power. Raise it again
-  # if the signal gets too weak where the clock stands.
-  output_power: 13dB
   ap:
     ssid: "Radar360 Clock Fallback"
 
@@ -121,6 +121,9 @@ time:
 # setting changes), so a manual change with the button lasts until the next
 # switch-over. 0 % turns the backlight off.
 globals:
+  - id: tx_power_boosted     # true after the Wi-Fi guard switched to full power
+    type: bool
+    initial_value: 'false'
   - id: tz_index           # index into tzdb::ZONES; default from the substitution
     type: int
     restore_value: true
@@ -130,6 +133,22 @@ globals:
     initial_value: "-1"
 
 script:
+  # Apply the "Wi-Fi transmit power" setting. Runs when it changes, and once
+  # at boot before Wi-Fi starts: then the radio isn't running yet, so only
+  # the value is stored and the Wi-Fi component applies it when it starts.
+  - id: apply_tx_power
+    then:
+      - lambda: |-
+          static const float DBM[] = {2, 5, 8, 11, 14, 17, 20};
+          const float dbm = DBM[id(wifi_tx_power).active_index().value_or(4)];
+          id(tx_power_boosted) = false;
+          wifi::global_wifi_component->set_output_power(dbm);  // re-applied on (re)start
+          if (esp_wifi_set_max_tx_power((int8_t) (dbm * 4)) == ESP_OK) {
+            int8_t q = 0;
+            esp_wifi_get_max_tx_power(&q);
+            ESP_LOGI("wifi_power", "Transmit power %.0f dBm (%.0f mW), radio reports %.2f dBm",
+                     dbm, powf(10.0f, dbm / 10.0f), q / 4.0f);
+          }
   # Hold the back button for 10 s to reboot. Started on press, stopped on
   # release, so it only fires while the button is still held down.
   - id: hold_to_reboot
@@ -205,6 +224,29 @@ script:
           }
 
 select:
+  # Wi-Fi transmit power in 3 dB steps (each step doubles the power). Lower
+  # power means smaller current spikes when the radio transmits, which can
+  # make the screen blink dark on a weak USB supply. If the clock loses Wi-Fi
+  # for a minute it switches to full power (see wifi_power_guard).
+  - platform: template
+    id: wifi_tx_power
+    name: Wi-Fi transmit power
+    icon: mdi:wifi-strength-2
+    optimistic: true
+    restore_value: true
+    initial_option: 14 dBm (25 mW)
+    options:
+      - 2 dBm (2 mW)
+      - 5 dBm (3 mW)
+      - 8 dBm (6 mW)
+      - 11 dBm (13 mW)
+      - 14 dBm (25 mW)
+      - 17 dBm (50 mW)
+      - 20 dBm (100 mW)
+    entity_category: config
+    web_server: { sorting_group_id: grp_wifi, sorting_weight: 1 }
+    on_value:
+      - script.execute: apply_tx_power
   # Timezone = Region + City. The clock swaps the City options when the Region
   # changes (one list of all ~600 names is too big for the web page).
   - platform: template
@@ -489,6 +531,28 @@ binary_sensor:
               cycle: true
 
 # ------------------------------------------------------------------- fonts
+# Wi-Fi guard: the clock has no USB serial, so a transmit power too low to
+# reach the router could lock you out. If Wi-Fi stays down for 60 s, the
+# radio switches to full power (20 dBm) and stays there until the next
+# reboot or until you change "Wi-Fi transmit power" again.
+interval:
+  - interval: 10s
+    id: wifi_power_guard
+    then:
+      - lambda: |-
+          static uint32_t down_since = 0;
+          if (wifi::global_wifi_component->is_connected()) {
+            down_since = 0;
+            return;
+          }
+          if (down_since == 0) { down_since = millis(); return; }
+          if (!id(tx_power_boosted) && millis() - down_since >= 60000) {
+            id(tx_power_boosted) = true;
+            wifi::global_wifi_component->set_output_power(20.0f);
+            esp_wifi_set_max_tx_power(80);
+            ESP_LOGW("wifi_power", "No Wi-Fi for 60 s, switching to full transmit power (20 dBm)");
+          }
+
 font:
   - file: "gfonts://Roboto Condensed@700"
     id: font_numerals
