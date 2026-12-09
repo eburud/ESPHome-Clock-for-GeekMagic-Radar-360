@@ -189,6 +189,7 @@ The clock can't be reflashed over USB, so a setting too low to reach the router 
 ## Notes
 
 - A full redraw at 20 MHz takes about 0.1 s, which is fine for a clock that updates once a second. `data_rate: 40MHz` may also work if you want faster redraws.
+- The clock doesn't need Home Assistant. ESPHome normally reboots a device when no Home Assistant client has connected for 15 minutes; that's turned off here (`api: reboot_timeout: 0s`), so the clock keeps running on its own.
 - The upstream GC9B72 init ends with `[0x36, 0x00]` (MADCTL). It's left out here, because sending it stops ESPHome's `rotation:` option from working.
 
 ## License

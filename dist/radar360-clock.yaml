@@ -62,6 +62,9 @@ logger:
 api:
   encryption:
     key: !secret api_key
+  # By default ESPHome reboots if no Home Assistant client has connected for
+  # 15 minutes. The clock works fine on its own, so never reboot for that.
+  reboot_timeout: 0s
 
 ota:
   - platform: esphome
