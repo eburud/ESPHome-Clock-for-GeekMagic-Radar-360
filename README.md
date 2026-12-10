@@ -4,7 +4,7 @@
 
 `dist/radar360-clock.yaml` turns the GeekMagic Radar 360 (model RD03, stock firmware id `radar21en`) into an analog and digital clock. It has:
 
-- an analog face and three digital faces: Modern (with colour themes), 7-segment and 14-segment LED
+- an analog face and four digital faces: Modern (with colour themes), 7-segment LED, 14-segment LED and Flip (flip cards on a circuit board)
 - time synced over the internet (SNTP), with a timezone you can pick on the web page
 - 24-hour or 12-hour (AM/PM) time, and an optional date in common formats, which you can turn on or off separately for the analog and digital faces
 - a second hand you can switch on or off
@@ -96,13 +96,23 @@ The same page also shows the backlight, the second-hand switch, the button state
 | Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
 | Long press (1–5 s) | Switches between analog and digital view |
 | Hold for 10 s | Reboots the clock (the backlight goes off just before it restarts) |
-| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment), `Modern color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Wi-Fi transmit power`, `Button` sensor |
+| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment / Flip), `Modern color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Wi-Fi transmit power`, `Button` sensor |
 
 The Modern digital style has seven colour themes, chosen with **Modern color theme**: Graphite (the default), Ocean, Forest, Sunset, Amber, Mono, and the light Paper. The theme sets the dial, rim, seconds ring, time, date and AM/PM colours. It doesn't affect the analog or LED faces.
 
 ![Modern color themes](images/clock-preview-themes.png)
 
-The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `dist/radar360-clock/fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments. `Unlit segment brightness` sets how bright those are compared with the lit ones: 0 % hides them, 15 % is the default, and 100 % makes them as bright as the lit segments. `Inverted view` (and `Night inverted view`) affects only the analog face. All digital faces, Modern included, are always drawn dark. ESPHome needs the `radar360-clock/` folder (fonts and timezone tables) next to the YAML to compile. If you build in the ESPHome dashboard, copy everything in `dist/` (the YAML and the `radar360-clock/` folder) into the dashboard's config folder.
+The Flip style shows the hours and minutes on two flip cards on a green circuit board. The seconds light up as LEDs around the edge, the date sits in a silkscreen box under the cards, and AM/PM is printed above them.
+
+![Flip style](images/clock-preview-flip.png)
+
+The board is one image, `dist/radar360-clock/flip-pcb.png`, made by `tools/gen_flip_background.py`. To change the board, edit the script and run it with ESPHome's own Python, which has Pillow:
+
+```bash
+$(brew --prefix esphome)/libexec/bin/python3 tools/gen_flip_background.py
+```
+
+The 7- and 14-segment styles use the [DSEG fonts](https://github.com/keshikan/DSEG) by keshikan (SIL Open Font License 1.1, see `dist/radar360-clock/fonts/DSEG-LICENSE.txt`). They always draw on a black face, with faint unlit segments. `Unlit segment brightness` sets how bright those are compared with the lit ones: 0 % hides them, 15 % is the default, and 100 % makes them as bright as the lit segments. `Inverted view` (and `Night inverted view`) affects only the analog face. All digital faces, Modern included, are always drawn dark. ESPHome needs the `radar360-clock/` folder (fonts, timezone tables and the Flip background) next to the YAML to compile. If you build in the ESPHome dashboard, copy everything in `dist/` (the YAML and the `radar360-clock/` folder) into the dashboard's config folder.
 
 ### Time and date format
 
@@ -163,7 +173,7 @@ Night mode is set up in the **Night mode (automatic dimming)** group on the web 
 | Night brightness | 10 % | used from the start time |
 | Night end | 07:00 | one `hh:mm` time field |
 | Day brightness | 100 % | used from the end time |
-| Night clock style | Same as day | Analog, Digital modern, Digital 7-segment or Digital 14-segment during the night window |
+| Night clock style | Same as day | Analog, Digital modern, Digital 7-segment, Digital 14-segment or Digital flip during the night window |
 | Night inverted view | off | replaces `Inverted view` during the night window (analog face only) |
 
 - **Time format:** the time fields use your browser's time picker. They show 24 h when the browser or OS uses a 24 h locale.
@@ -194,4 +204,8 @@ The clock can't be reflashed over USB, so a setting too low to reach the router 
 
 ## License
 
-This project is released under the [MIT License](LICENSE). The DSEG fonts in `dist/radar360-clock/fonts/` keep their own license, the SIL Open Font License 1.1 (see `dist/radar360-clock/fonts/DSEG-LICENSE.txt`).
+This project is released under the [MIT License](LICENSE). The fonts keep their own licenses, which allow using and shipping them with MIT-licensed software:
+
+- **DSEG** by keshikan (7- and 14-segment faces): SIL Open Font License 1.1, included in `dist/radar360-clock/fonts/` with its license (`DSEG-LICENSE.txt`).
+- **Oswald** by Vernon Adams (Flip digits) and **Roboto Condensed** by Google (other text): SIL Open Font License 1.1. ESPHome downloads them from Google Fonts at build time, so they aren't stored in this repository.
+- The silkscreen text in the Flip background is drawn with **Aileron** by Sora Sagano, which is public domain (CC0) and comes with Pillow. It's part of the image, so no font file ships with it.
