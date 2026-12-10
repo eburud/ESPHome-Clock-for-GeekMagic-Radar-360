@@ -7,6 +7,11 @@ The clock draws this image as one block and then only adds the digits, the
 card split lines, the seconds LEDs, the date and AM/PM. Everything else is
 baked in, which keeps each redraw fast.
 
+Routing rules: traces run in 45-degree steps, never cross or touch other
+copper (an occupancy map keeps a clearance around everything placed), and
+every trace ends in a via or a part pad. Parts are kept only if both their
+pads connect.
+
 The layout constants at the top must match the Flip face in the display
 lambda of radar360-clock.yaml (CARD_*, LED_R, DATE_*, AMPM_*).
 
@@ -89,35 +94,79 @@ def free_box(box, r_max=LED_R - 10):
 
 
 DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
+STEP = 3          # routing grid in px
+TRACE_W = 3       # copper width
+CLEAR = 5         # copper-to-copper gap
+VIA_R = 4         # via pad radius
+
+# Occupancy map: everything placed so far, grown by the clearance. A new
+# trace or via may only go where this is still 0, so nothing touches or
+# crosses.
+occ = occ_d = occ_px = None
 
 
-def route(start, d, steps):
-    """Walk from start in 45-degree directions; returns the polyline."""
-    pts = [start]
+def set_occ(image):
+    global occ, occ_d, occ_px
+    occ, occ_d, occ_px = image, ImageDraw.Draw(image), image.load()
+
+
+set_occ(Image.new("L", (SIZE, SIZE), 0))
+
+
+def clear_at(x, y, r):
+    """True if a round copper shape of radius r at (x, y) fits."""
+    if not free(x, y):
+        return False
+    for ox, oy in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r),
+                   (r * .7, r * .7), (-r * .7, r * .7), (r * .7, -r * .7), (-r * .7, -r * .7)):
+        px, py = round(x + ox), round(y + oy)
+        if not (0 <= px < SIZE and 0 <= py < SIZE) or occ_px[px, py]:
+            return False
+    return True
+
+
+def away_from_own(pt, path, dist, skip):
+    """True if pt keeps dist from the trace's own earlier points."""
+    return all(math.dist(pt, q) >= dist for q in path[:-skip] if path)
+
+
+def route(start, d):
+    """Route from start in 45-degree steps until blocked or done, then back
+    up until a via fits at the end. Returns the points, or None."""
+    path = [start]
     x, y = start
-    seg = rng.randint(6, 16)
-    for _ in range(steps):
-        dx, dy = DIRS[d]
-        nx, ny = x + dx * 3, y + dy * 3
-        if not free(nx, ny):
-            # try to turn 45 degrees either way
-            for nd in ((d + 1) % 8, (d - 1) % 8, (d + 2) % 8, (d - 2) % 8):
-                tx, ty = x + DIRS[nd][0] * 3, y + DIRS[nd][1] * 3
-                if free(tx, ty):
-                    d, seg = nd, rng.randint(4, 12)
-                    pts.append((x, y))
-                    break
-            else:
+    seg = rng.randint(5, 14)
+    for _ in range(rng.randint(15, 70)):
+        order = [d] if seg > 0 else []
+        order += [(d + t) % 8 for t in rng.sample((1, -1), 2) + rng.sample((2, -2), 2)]
+        for nd in order:
+            nx, ny = x + DIRS[nd][0] * STEP, y + DIRS[nd][1] * STEP
+            if clear_at(nx, ny, TRACE_W / 2 + 1) and away_from_own((nx, ny), path, TRACE_W + CLEAR, 4):
+                if nd != d:
+                    seg = rng.randint(5, 14)
+                d, x, y = nd, nx, ny
+                path.append((x, y))
+                seg -= 1
                 break
-            continue
-        x, y = nx, ny
-        seg -= 1
-        if seg <= 0:
-            pts.append((x, y))
-            d = (d + rng.choice((-1, 1))) % 8
-            seg = rng.randint(6, 16)
-    pts.append((x, y))
-    return pts
+        else:
+            break
+    # back up until the end has room for a via
+    while len(path) > 6:
+        end = path[-1]
+        if clear_at(*end, VIA_R + 1) and away_from_own(end, path, VIA_R + CLEAR + TRACE_W / 2, 5):
+            return path
+        path.pop()
+    return None
+
+
+def corners(path):
+    """Keep only the points where the direction changes."""
+    out = [path[0]]
+    for a, b, c in zip(path, path[1:], path[2:]):
+        if (b[0] - a[0], b[1] - a[1]) != (c[0] - b[0], c[1] - b[1]):
+            out.append(b)
+    out.append(path[-1])
+    return out
 
 
 def main():
@@ -128,8 +177,24 @@ def main():
     d.ellipse([CX - 179, CY - 179, CX + 179, CY + 179], fill=EDGE)
     d.ellipse([CX - BOARD_R, CY - BOARD_R, CX + BOARD_R, CY + BOARD_R], fill=MASK)
 
-    # SMD parts: 0603-style resistors / capacitors with silkscreen outlines.
-    # Placed first, so the traces route around them and start at their pads.
+    traces, vias = [], []
+
+    # Keep copper clear of the seconds LED pads around the edge
+    for i in range(60):
+        ang = i * math.pi / 30
+        lx, ly = CX + LED_R * math.sin(ang), CY - LED_R * math.cos(ang)
+        r = (4 if i % 5 == 0 else 2) + 1 + CLEAR
+        occ_d.ellipse([lx - r, ly - r, lx + r, ly + r], fill=255)
+
+    def accept(path, start_via):
+        occ_d.line(path, fill=255, width=TRACE_W + 2 * CLEAR, joint="curve")
+        ends = [path[-1]] + ([path[0]] if start_via else [])
+        for vx, vy in ends:
+            occ_d.ellipse([vx - VIA_R - CLEAR, vy - VIA_R - CLEAR, vx + VIA_R + CLEAR, vy + VIA_R + CLEAR], fill=255)
+        return corners(path), ends
+
+    # 1. SMD parts (0603-style, with silkscreen outlines). A part is kept only
+    #    if both its pads can be routed to a via; otherwise it's dropped.
     parts = []
     for _ in range(3000):
         if len(parts) >= 12:
@@ -138,55 +203,55 @@ def main():
         w, h = (14, 7) if horiz else (7, 14)
         x, y = rng.randrange(30, 330 - w), rng.randrange(30, 330 - h)
         box = (x - 3, y - 3, x + w + 3, y + h + 3)
-        if not free_box((box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6)):
+        if not free_box(box) or not all(clear_at(px_, py_, 2) for px_, py_ in
+                                        ((box[0], box[1]), (box[2], box[1]), (box[0], box[3]), (box[2], box[3]))):
+            continue
+        snapshot = occ.copy()
+        occ_d.rectangle((box[0] - 2, box[1] - 2, box[2] + 2, box[3] + 2), fill=255)
+        if horiz:
+            pads = [((x, y + h // 2), (x - 12, y + h // 2), 4), ((x + w, y + h // 2), (x + w + 12, y + h // 2), 0)]
+        else:
+            pads = [((x + w // 2, y), (x + w // 2, y - 12), 6), ((x + w // 2, y + h), (x + w // 2, y + h + 12), 2)]
+        done = []
+        for pad, start, d0 in pads:
+            path = route(start, d0) if clear_at(*start, TRACE_W / 2 + 1) else None
+            if not path:
+                break
+            done.append(accept([pad] + path, False))
+        if len(done) < 2:
+            set_occ(snapshot)
             continue
         parts.append((x, y, w, h, horiz))
         KEEPOUT.append(box)
+        for pts, ends in done:
+            traces.append(pts)
+            vias += ends
 
-    def via_ok(v, vias):
-        return free(*v) and all(math.dist(v, o) >= 12 for o in vias)
-
-    # Traces with 45-degree bends: one from each part pad, plus some loose
-    # ones between vias. Every trace ends in a via.
-    starts = []
-    for x, y, w, h, horiz in parts:
-        if horiz:
-            starts += [((x - 6, y + h // 2), 4), ((x + w + 6, y + h // 2), 0)]
-        else:
-            starts += [((x + w // 2, y - 6), 6), ((x + w // 2, y + h + 6), 2)]
-    for _ in range(160):
-        v = (rng.randrange(30, 330, 3), rng.randrange(30, 330, 3))
-        starts.append((v, rng.randrange(8)))
-
-    vias = []
-    for (sx, sy), d0 in starts:
-        if not free(sx, sy):
+    # 2. Loose traces from via to via
+    for _ in range(400):
+        start = (rng.randrange(30, 330, STEP), rng.randrange(30, 330, STEP))
+        if not clear_at(*start, VIA_R + 1):
             continue
-        pts = route((sx, sy), d0, rng.randint(15, 70))
-        end_pt = pts[-1]
-        if math.dist(pts[0], end_pt) < 15 or not via_ok(end_pt, vias):
-            continue
-        d.line(pts, fill=TRACE_EDGE, width=5, joint="curve")
-        d.line(pts, fill=TRACE, width=3, joint="curve")
-        vias.append(end_pt)
-        # loose traces get a via at their start too
-        if (sx, sy) not in [s for s, _ in starts[:2 * len(parts)]] and via_ok((sx, sy), vias):
-            vias.append((sx, sy))
+        path = route(start, rng.randrange(8))
+        if path and math.dist(path[0], path[-1]) >= 24:
+            pts, ends = accept(path, True)
+            traces.append(pts)
+            vias += ends
+
+    for pts in traces:
+        d.line(pts, fill=TRACE_EDGE, width=TRACE_W + 2, joint="curve")
+        d.line(pts, fill=TRACE, width=TRACE_W, joint="curve")
 
     for vx, vy in vias:
-        d.ellipse([vx - 4, vy - 4, vx + 4, vy + 4], fill=GOLD)
+        d.ellipse([vx - VIA_R, vy - VIA_R, vx + VIA_R, vy + VIA_R], fill=GOLD)
         d.ellipse([vx - 1, vy - 1, vx + 1, vy + 1], fill=HOLE)
 
     for x, y, w, h, horiz in parts:
         d.rectangle((x - 3, y - 3, x + w + 3, y + h + 3), outline=SILK)
         if horiz:
-            d.line([(x - 6, y + h // 2), (x, y + h // 2)], fill=TRACE, width=3)
-            d.line([(x + w, y + h // 2), (x + w + 6, y + h // 2)], fill=TRACE, width=3)
             d.rectangle([x, y, x + 4, y + h], fill=GOLD)
             d.rectangle([x + w - 4, y, x + w, y + h], fill=GOLD)
         else:
-            d.line([(x + w // 2, y - 6), (x + w // 2, y)], fill=TRACE, width=3)
-            d.line([(x + w // 2, y + h), (x + w // 2, y + h + 6)], fill=TRACE, width=3)
             d.rectangle([x, y, x + w, y + 4], fill=GOLD)
             d.rectangle([x, y + h - 4, x + w, y + h], fill=GOLD)
 
