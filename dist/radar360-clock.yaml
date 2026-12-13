@@ -564,7 +564,7 @@ font:
   - file: "gfonts://Roboto Condensed@400"
     id: font_small
     size: 18
-    glyphs: " CGIMNSTY"   # only used for "SYNCING TIME"
+    glyphs: " CEGIMNSTY"   # only used for "SYNCING TIME"
   # Digital face. Roboto digits are equal width, so the time doesn't jiggle.
   - file: "gfonts://Roboto Condensed@700"
     id: font_digital
