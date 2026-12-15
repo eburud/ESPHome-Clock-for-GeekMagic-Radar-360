@@ -75,6 +75,7 @@ psram:
 logger:
 
 api:
+  # Encrypts all traffic between the clock and Home Assistant (Noise protocol)
   encryption:
     key: !secret api_key
   # By default ESPHome reboots if no Home Assistant client has connected for
@@ -82,7 +83,11 @@ api:
   reboot_timeout: 0s
 
 ota:
+  # Uploads from the ESPHome CLI / dashboard need this password, so nobody
+  # else on the network can flash the clock. (ESPHome OTA authenticates with
+  # the password but doesn't encrypt the firmware image itself.)
   - platform: esphome
+    password: !secret ota_password
   # Manual update from a browser: http://<device-ip>/ -> "OTA Update" at the
   # bottom of the page. Upload the OTA ("legacy") .bin, not the factory one.
   - platform: web_server
