@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Generate the PCB background for the Flip clock face.
 
-Draws a green circuit board (traces, vias, SMD parts, silkscreen) with the
-two empty flip cards on top, and writes it to dist/radar360-clock/flip-pcb.png.
-The clock draws this image as one block and then only adds the digits, the
-card split lines, the seconds LEDs, the date and AM/PM. Everything else is
-baked in, which keeps each redraw fast.
+Draws a green circuit board (traces, vias, SMD parts with silkscreen
+outlines) with the two empty flip cards on top, and writes it to
+dist/radar360-clock/flip-pcb.png. The clock draws this image as one block
+and then only adds the digits, the card split lines, the seconds LEDs, the
+date, AM/PM and the silkscreen texts ("Silk top" and "Silk bottom").
+Everything else is baked in, which keeps each redraw fast.
 
 Routing rules: traces run in 45-degree steps, never cross or touch other
 copper (an occupancy map keeps a clearance around everything placed), and
@@ -13,7 +14,7 @@ every trace ends in a via or a part pad. Parts are kept only if both their
 pads connect.
 
 The layout constants at the top must match the Flip face in the display
-lambda of radar360-clock.yaml (CARD_*, LED_R, DATE_*, AMPM_*).
+lambda of radar360-clock.yaml (CARD_*, LED_R, DATE_*, AMPM_*, SILK_*).
 
 Needs Pillow (ESPHome's own Python has it):
 
@@ -26,7 +27,7 @@ import math
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "dist" / "radar360-clock" / "flip-pcb.png"
@@ -41,6 +42,9 @@ CARD_RADIUS = 10
 
 # Areas the clock prints into; kept free of traces
 AMPM_BOX = (150, 70, 210, 104)
+# "Silk top" / "Silk bottom" text, printed by the clock (up to 12 characters)
+SILK_TOP_BOX = (114, 28, 246, 54)
+SILK_BOTTOM_BOX = (124, 314, 236, 334)
 DATE_BOX = (92, 260, 268, 300)
 
 LED_R = 163              # seconds LEDs (drawn lit by the clock)
@@ -74,8 +78,8 @@ def inside(box, x, y):
 KEEPOUT = card_boxes(6) + [
     (AMPM_BOX[0] - 6, AMPM_BOX[1] - 6, AMPM_BOX[2] + 6, AMPM_BOX[3] + 6),
     (DATE_BOX[0] - 6, DATE_BOX[1] - 6, DATE_BOX[2] + 6, DATE_BOX[3] + 6),
-    (138, 26, 222, 56),   # silkscreen title
-    (126, 314, 234, 334),  # silkscreen footer
+    SILK_TOP_BOX,
+    SILK_BOTTOM_BOX,
 ]
 
 
@@ -263,11 +267,6 @@ def main():
         d.ellipse([x - r - 1, y - r - 1, x + r + 1, y + r + 1], fill=GOLD_DARK)
         d.ellipse([x - r, y - r, x + r, y + r], fill=GOLD)
 
-    # Silkscreen text (Aileron, public domain, bundled with Pillow)
-    f_title = ImageFont.load_default(15)
-    f_small = ImageFont.load_default(11)
-    d.text((CX, 41), "RADAR 360", font=f_title, fill=SILK, anchor="mm")
-    d.text((CX, 324), "FLIP REV A", font=f_small, fill=SILK, anchor="mm")
 
     # Flip cards with a drop shadow; top half a little lighter than the bottom
     for x0, y0, x1, y1 in card_boxes():

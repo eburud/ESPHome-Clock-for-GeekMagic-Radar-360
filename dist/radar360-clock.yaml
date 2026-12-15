@@ -29,6 +29,7 @@ esphome:
   # DST rules, names and regions for every timezone (tools/gen_timezones.py)
   includes:
     - radar360-clock/timezones.h
+    - radar360-clock/text_utils.h   # utf8_first() for the silkscreen texts
     - <esp_wifi.h>   # Wi-Fi transmit power setting
   on_boot:
     # Early, before the display's first redraw. A full frame takes ~100-300 ms
@@ -44,6 +45,9 @@ esphome:
       then:
         - lambda: |-
             id(booted) = true;
+            // The saved texts are the raw input; show at most 12 characters
+            id(silk_top).publish_state(utf8_first(id(silk_top).state, 12));
+            id(silk_bottom).publish_state(utf8_first(id(silk_bottom).state, 12));
             // Show the restored backlight level on the Brightness slider
             auto &v = id(backlight).remote_values;
             id(brightness).publish_state(v.is_on() ? roundf(v.get_brightness() * 100.0f) : 0.0f);
@@ -404,6 +408,35 @@ select:
     web_server: { sorting_group_id: grp_night, sorting_weight: 8 }
 
 # Night start / end, each shown as one hh:mm field on the web page
+# Silkscreen texts on the Flip face, above and below the cards, at most 12
+# characters (longer input is cut). The board image keeps these areas free
+# (tools/gen_flip_background.py).
+text:
+  - platform: template
+    id: silk_top
+    name: Silk top
+    icon: mdi:format-text
+    mode: text
+    restore_value: true
+    initial_value: RADAR 360
+    max_length: 24   # bytes: room for 12 characters even if all are Æ Ø Å Ä Ö
+    entity_category: config
+    web_server: { sorting_group_id: grp_display, sorting_weight: 1.6 }
+    set_action:
+      - lambda: id(silk_top).publish_state(utf8_first(x, 12));
+  - platform: template
+    id: silk_bottom
+    name: Silk bottom
+    icon: mdi:format-text
+    mode: text
+    restore_value: true
+    initial_value: FLIP REV A
+    max_length: 24
+    entity_category: config
+    web_server: { sorting_group_id: grp_display, sorting_weight: 1.7 }
+    set_action:
+      - lambda: id(silk_bottom).publish_state(utf8_first(x, 12));
+
 datetime:
   - platform: template
     id: night_start
@@ -692,6 +725,18 @@ font:
     size: 104
     bpp: 4
     glyphs: "0123456789"
+  # "Silk top" / "Silk bottom" on the Flip face: printable ASCII plus the
+  # Norwegian, Danish and Swedish letters. Other characters are skipped.
+  - file: "gfonts://Roboto Condensed@400"
+    id: font_silk_top
+    size: 16
+    bpp: 4
+    glyphs: &silk_glyphs ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÆØÅÄÖæøåäö'
+  - file: "gfonts://Roboto Condensed@400"
+    id: font_silk_bottom
+    size: 13
+    bpp: 4
+    glyphs: *silk_glyphs
   - file: "gfonts://Roboto Condensed@400"
     id: font_flip_date     # date in the silkscreen box on the Flip face
     size: 30
@@ -949,6 +994,8 @@ display:
           const Color DIGIT(238, 236, 228), SPLIT(16, 16, 18), CARD(46, 46, 50);
           const Color SILK(230, 230, 220), MASK(18, 86, 46), LED(255, 72, 40);
           it.image(0, 0, id(img_flip_pcb));
+          it.print(CX, 41, id(font_silk_top), SILK, TextAlign::CENTER, id(silk_top).state.c_str(), MASK);
+          it.print(CX, 324, id(font_silk_bottom), SILK, TextAlign::CENTER, id(silk_bottom).state.c_str(), MASK);
 
           if (show_sec && now.is_valid()) {
             for (int i = 0; i <= now.second; i++) {

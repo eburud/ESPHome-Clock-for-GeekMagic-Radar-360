@@ -96,7 +96,7 @@ The same page also shows the brightness, the second-hand switch, the button stat
 | Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
 | Long press (1–5 s) | Switches between analog and digital view |
 | Hold for 10 s | Reboots the clock (the backlight goes off just before it restarts) |
-| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment / Flip), `Color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Brightness` (0–100 % slider; 0 % turns the backlight off), `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Wi-Fi transmit power`, `Button` sensor |
+| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment / Flip), `Color theme`, `Silk top` / `Silk bottom` (Flip texts), `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Brightness` (0–100 % slider; 0 % turns the backlight off), `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Wi-Fi transmit power`, `Button` sensor |
 
 The analog face and the Modern digital face share seven colour themes, chosen with **Color theme**: Graphite (the default), Ocean, Forest, Sunset, Amber, Mono, and the light Paper. On the Modern face the theme sets the dial, rim, seconds ring, time, date and AM/PM colours. On the analog face it sets the dial, rim, ticks, numerals, hands, second hand and date. It doesn't affect the LED and Flip faces.
 
@@ -107,6 +107,8 @@ On the analog face, `Inverted view` (and `Night inverted view` at night) takes p
 ![Color themes on the Modern face](images/clock-preview-themes.png)
 
 The Flip style shows the hours and minutes on two flip cards on a green circuit board. The seconds light up as LEDs around the edge, the date sits in a silkscreen box under the cards, and AM/PM is printed above them.
+
+The white silkscreen texts at the top and bottom of the board are settings: **Silk top** (default `RADAR 360`) and **Silk bottom** (default `FLIP REV A`), up to 12 characters each (longer input is cut to 12). They support ASCII and the Norwegian, Danish and Swedish letters Æ Ø Å Ä Ö (upper and lower case); other characters are skipped. Texts with many wide letters can run past the clear area on the board.
 
 ![Flip style](images/clock-preview-flip.png)
 
@@ -216,4 +218,3 @@ This project is released under the [MIT License](LICENSE). The fonts keep their 
 
 - **DSEG** by keshikan (7- and 14-segment faces): SIL Open Font License 1.1, included in `dist/radar360-clock/fonts/` with its license (`DSEG-LICENSE.txt`).
 - **Oswald** by Vernon Adams (Flip digits) and **Roboto Condensed** by Google (other text): SIL Open Font License 1.1. ESPHome downloads them from Google Fonts at build time, so they aren't stored in this repository.
-- The silkscreen text in the Flip background is drawn with **Aileron** by Sora Sagano, which is public domain (CC0) and comes with Pillow. It's part of the image, so no font file ships with it.
