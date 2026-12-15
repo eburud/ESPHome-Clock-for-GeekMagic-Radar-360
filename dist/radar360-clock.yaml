@@ -42,7 +42,11 @@ esphome:
             id(clock_display).should_warn_of_blocking(340, unused);
     - priority: -100   # after the selects are set up
       then:
-        - lambda: id(booted) = true;
+        - lambda: |-
+            id(booted) = true;
+            // Show the restored backlight level on the Brightness slider
+            auto &v = id(backlight).remote_values;
+            id(brightness).publish_state(v.is_on() ? roundf(v.get_brightness() * 100.0f) : 0.0f);
         # Back to the night mode state from before the reboot. Automatic
         # night mode corrects it as soon as the clock has the time.
         - script.execute:
@@ -427,6 +431,28 @@ datetime:
       - script.execute: { id: apply_dimming, force: true }
 
 number:
+  # Backlight brightness; 0 % turns it off. Mirrors the internal backlight
+  # light, which the button and night mode also change.
+  - platform: template
+    id: brightness
+    name: Brightness
+    icon: mdi:brightness-6
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    mode: slider
+    web_server: { sorting_group_id: grp_display, sorting_weight: 3 }
+    set_action:
+      - lambda: |-
+          if (x <= 0.0f) {
+            auto call = id(backlight).turn_off();
+            call.perform();
+          } else {
+            auto call = id(backlight).turn_on();
+            call.set_brightness(x / 100.0f);
+            call.perform();
+          }
   - platform: template
     id: unlit_brightness
     name: Unlit segment brightness
@@ -492,13 +518,19 @@ output:
     frequency: 20000Hz
 
 light:
+  # Internal (no name): the web page and Home Assistant show the
+  # "Brightness" slider instead of a light with an on/off switch.
   - platform: monochromatic
     id: backlight
-    name: Backlight
     output: backlight_pwm
     restore_mode: ALWAYS_ON
     default_transition_length: 300ms
-    web_server: { sorting_group_id: grp_display, sorting_weight: 3 }
+    on_state:
+      # Keep the Brightness slider in step with the button and night mode
+      - lambda: |-
+          auto &v = id(backlight).remote_values;
+          float pct = v.is_on() ? roundf(v.get_brightness() * 100.0f) : 0.0f;
+          if (id(brightness).state != pct) id(brightness).publish_state(pct);
 
 # --------------------------------------------------------------- controls
 switch:

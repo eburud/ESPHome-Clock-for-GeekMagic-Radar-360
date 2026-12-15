@@ -87,7 +87,7 @@ Upload the OTA file. The factory ("modern") file has the bootloader in front of 
 python3 tools/factory2ota.py firmware.factory.bin
 ```
 
-The same page also shows the backlight, the second-hand switch, the button state and the logs.
+The same page also shows the brightness, the second-hand switch, the button state and the logs.
 
 ## Controls
 
@@ -96,7 +96,7 @@ The same page also shows the backlight, the second-hand switch, the button state
 | Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
 | Long press (1–5 s) | Switches between analog and digital view |
 | Hold for 10 s | Reboots the clock (the backlight goes off just before it restarts) |
-| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment / Flip), `Color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Wi-Fi transmit power`, `Button` sensor |
+| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment / Flip), `Color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Brightness` (0–100 % slider; 0 % turns the backlight off), `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Wi-Fi transmit power`, `Button` sensor |
 
 The analog face and the Modern digital face share seven colour themes, chosen with **Color theme**: Graphite (the default), Ocean, Forest, Sunset, Amber, Mono, and the light Paper. On the Modern face the theme sets the dial, rim, seconds ring, time, date and AM/PM colours. On the analog face it sets the dial, rim, ticks, numerals, hands, second hand and date. It doesn't affect the LED and Flip faces.
 
@@ -189,7 +189,7 @@ Night mode uses the night brightness and night clock style. Turn it on and off b
 - **Clock face at night:** while night mode is on, the clock uses `Night clock style` and `Night inverted view`. Otherwise it uses the normal `Clock style`, `Digital style` and `Inverted view`. If `Night clock style` is anything other than *Same as day*, a long press on the button in night mode changes only the daytime style.
 - **Start equal to end** disables the window: automatic night mode then keeps the clock in day mode.
 - **Manual night mode:** a change with the `Night mode` switch lasts until the next start or end time, when automatic night mode takes over again. Changing the start or end time, the time zone, or turning `Automatic night mode` on also applies the automatic state right away. Turning `Automatic night mode` off keeps the current mode.
-- **Manual brightness:** brightness is applied when night mode turns on or off, and when you change the brightness for the current mode. If you change the backlight by hand (button or web page), that brightness stays until night mode next turns on or off.
+- **Manual brightness:** brightness is applied when night mode turns on or off, and when you change the brightness for the current mode. If you change the brightness by hand (button or the `Brightness` slider), it stays until night mode next turns on or off.
 - **After a reboot:** settings and the night mode state survive reboots. With automatic night mode on, the right mode and brightness are applied as soon as the clock has the time. Set your time zone as described in [Timezone](#timezone).
 
 ### Wi-Fi transmit power
