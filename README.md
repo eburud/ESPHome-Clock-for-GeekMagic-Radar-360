@@ -166,13 +166,16 @@ $(brew --prefix esphome)/libexec/bin/python3 tools/gen_timezones.py
 
 The clock saves your choice as a position in the list, so after regenerating, check the timezone setting once.
 
-### Night mode (automatic dimming)
+### Night mode
 
-Night mode is set up in the **Night mode (automatic dimming)** group on the web page. The same settings also appear in Home Assistant.
+Night mode is set up in the **Night mode** group on the web page. The same settings also appear in Home Assistant.
+
+Night mode uses the night brightness and night clock style. Turn it on and off by hand with the **Night mode** switch, or let **Automatic night mode** switch it at the start and end times. The `Night mode` switch always shows the current state, also when the automatic mode changed it.
 
 | Setting | Default | |
 |---|---|---|
-| Night mode enabled | on | |
+| Night mode | — | on = night mode now; follows the automatic mode |
+| Automatic night mode | on | switches night mode on at the start time and off at the end time |
 | Night start | 22:00 | one `hh:mm` time field |
 | Night brightness | 10 % | used from the start time |
 | Night end | 07:00 | one `hh:mm` time field |
@@ -183,10 +186,11 @@ Night mode is set up in the **Night mode (automatic dimming)** group on the web 
 - **Time format:** the time fields use your browser's time picker. They show 24 h when the browser or OS uses a 24 h locale.
 - **Midnight:** a window that crosses midnight works (for example 22:30 → 06:45).
 - **0 %** turns the backlight off.
-- **Clock face at night:** inside the night window the clock uses `Night clock style` and `Night inverted view`. Outside it, it uses the normal `Clock style`, `Digital style` and `Inverted view`. If `Night clock style` is anything other than *Same as day*, a long press on the button at night changes only the daytime style.
-- **Start equal to end** disables the window.
-- **Manual changes:** brightness is applied when the window starts or ends, and whenever you change a setting. If you change the backlight by hand (button or web page), that brightness stays until the next start or end time.
-- **After a reboot:** settings survive reboots, and the right brightness is applied as soon as the clock has the time. Set your time zone as described in [Timezone](#timezone).
+- **Clock face at night:** while night mode is on, the clock uses `Night clock style` and `Night inverted view`. Otherwise it uses the normal `Clock style`, `Digital style` and `Inverted view`. If `Night clock style` is anything other than *Same as day*, a long press on the button in night mode changes only the daytime style.
+- **Start equal to end** disables the window: automatic night mode then keeps the clock in day mode.
+- **Manual night mode:** a change with the `Night mode` switch lasts until the next start or end time, when automatic night mode takes over again. Changing the start or end time, the time zone, or turning `Automatic night mode` on also applies the automatic state right away. Turning `Automatic night mode` off keeps the current mode.
+- **Manual brightness:** brightness is applied when night mode turns on or off, and when you change the brightness for the current mode. If you change the backlight by hand (button or web page), that brightness stays until night mode next turns on or off.
+- **After a reboot:** settings and the night mode state survive reboots. With automatic night mode on, the right mode and brightness are applied as soon as the clock has the time. Set your time zone as described in [Timezone](#timezone).
 
 ### Wi-Fi transmit power
 
