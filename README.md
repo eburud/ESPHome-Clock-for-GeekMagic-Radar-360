@@ -4,7 +4,7 @@
 
 `dist/radar360-clock.yaml` turns the GeekMagic Radar 360 (model RD03, stock firmware id `radar21en`) into an analog and digital clock. It has:
 
-- an analog face and four digital faces: Modern (with colour themes), 7-segment LED, 14-segment LED and Flip (flip cards on a circuit board)
+- an analog face and four digital faces: Modern, 7-segment LED, 14-segment LED and Flip, with seven colour themes for the analog and Modern faces
 - time synced over the internet (SNTP), with a timezone you can pick on the web page
 - 24-hour or 12-hour (AM/PM) time, and an optional date in common formats, which you can turn on or off separately for the analog and digital faces
 - a second hand you can switch on or off
@@ -96,11 +96,15 @@ The same page also shows the backlight, the second-hand switch, the button state
 | Short press | Steps the backlight through 100 % → 40 % → 15 % → 100 % |
 | Long press (1–5 s) | Switches between analog and digital view |
 | Hold for 10 s | Reboots the clock (the backlight goes off just before it restarts) |
-| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment / Flip), `Modern color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Wi-Fi transmit power`, `Button` sensor |
+| Web page / Home Assistant | `Clock style` (Analog / Digital), `Digital style` (Modern / 7-segment / 14-segment / Flip), `Color theme`, `LED color` (Red / Green), `Unlit segment brightness` (0–100 % slider), `Backlight`, `Show second hand`, `Inverted view`, `Show date on analog clock`, `Show date on digital clock`, `Time format`, `Date format`, `Timezone region` / `Timezone city`, night mode settings, `Wi-Fi transmit power`, `Button` sensor |
 
-The Modern digital style has seven colour themes, chosen with **Modern color theme**: Graphite (the default), Ocean, Forest, Sunset, Amber, Mono, and the light Paper. The theme sets the dial, rim, seconds ring, time, date and AM/PM colours. It doesn't affect the analog or LED faces.
+The analog face and the Modern digital face share seven colour themes, chosen with **Color theme**: Graphite (the default), Ocean, Forest, Sunset, Amber, Mono, and the light Paper. On the Modern face the theme sets the dial, rim, seconds ring, time, date and AM/PM colours. On the analog face it sets the dial, rim, ticks, numerals, hands, second hand and date. It doesn't affect the LED and Flip faces.
 
-![Modern color themes](images/clock-preview-themes.png)
+On the analog face, `Inverted view` (and `Night inverted view` at night) takes priority: when it's on, the face uses the light inverted look, whatever the theme.
+
+![Color themes on the analog face](images/clock-preview-analog-themes.png)
+
+![Color themes on the Modern face](images/clock-preview-themes.png)
 
 The Flip style shows the hours and minutes on two flip cards on a green circuit board. The seconds light up as LEDs around the edge, the date sits in a silkscreen box under the cards, and AM/PM is printed above them.
 

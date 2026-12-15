@@ -323,8 +323,8 @@ select:
     entity_category: config
     web_server: { sorting_group_id: grp_display, sorting_weight: 1 }
   - platform: template
-    id: modern_theme
-    name: Modern color theme
+    id: color_theme
+    name: Color theme        # Modern digital face and analog face
     icon: mdi:palette-swatch
     optimistic: true
     restore_value: true
@@ -756,9 +756,11 @@ display:
       Color ACCENT  = inv ? Color(225, 64, 20)   : Color(255, 92, 40);
       Color DIM     = inv ? Color(100, 102, 110) : Color(150, 154, 166);
 
-      // Colour themes for the Modern digital face ("Modern color theme").
-      // Graphite is the default dark look; Paper is a light face.
-      if (digital && dstyle == 0) {
+      // Colour themes ("Color theme") for the Modern digital face and the
+      // analog face. Graphite is the default dark look; Paper is a light face.
+      // On the analog face, Inverted view wins: it always uses the light
+      // inverted palette above.
+      if ((digital && dstyle == 0) || (!digital && !inv)) {
         struct Theme { Color face, rim, tick, tick_hr, hand, accent, dim; };
         static const Theme THEMES[] = {
           // face             rim               tick              tick_hr           hand              accent            dim
@@ -770,7 +772,7 @@ display:
           {{0, 0, 0},       {60, 60, 60},     {90, 90, 90},     {255, 255, 255},  {255, 255, 255},  {255, 255, 255},  {160, 160, 160}},  // Mono
           {{242, 240, 234}, {160, 162, 170},  {150, 150, 155},  {40, 40, 46},     {22, 22, 26},     {220, 50, 30},    {100, 102, 110}},  // Paper
         };
-        const size_t t = id(modern_theme).active_index().value_or(0);
+        const size_t t = id(color_theme).active_index().value_or(0);
         if (t < sizeof(THEMES) / sizeof(THEMES[0])) {
           const Theme &th = THEMES[t];
           FACE = th.face; RIM = th.rim; TICK = th.tick; TICK_HR = th.tick_hr;
