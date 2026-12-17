@@ -44,7 +44,6 @@ The pin map and panel init sequence come from [scottbambrick/esphome-geekmagic-r
    wifi_ssid: "YourWiFi"
    wifi_password: "YourPassword"
    api_key: "<32-byte base64 key, e.g. from: openssl rand -base64 32>"
-   ota_password: "<choose a password, e.g. from: openssl rand -hex 16>"
    web_username: "admin"
    web_password: "<choose a password>"
    ```
@@ -72,7 +71,7 @@ The pin map and panel init sequence come from [scottbambrick/esphome-geekmagic-r
 
    That is the path ESPHome 2026.11 uses. If it doesn't exist on your version, run `find dist/.esphome -name firmware.ota.bin` to locate the file.
 
-6. The device reboots into ESPHome and appears in Home Assistant. Later updates go over normal ESPHome OTA, which asks for `ota_password`, so you can change `name:` from then on.
+6. The device reboots into ESPHome and appears in Home Assistant. Later updates go over normal ESPHome OTA, encrypted with `api_key`, so you can change `name:` from then on.
 
 ## Manual update from a browser
 
@@ -210,7 +209,7 @@ The clock can't be reflashed over USB, so a setting too low to reach the router 
 ## Notes
 
 - A full redraw at 20 MHz takes about 0.1 s, which is fine for a clock that updates once a second. `data_rate: 40MHz` may also work if you want faster redraws.
-- **Security:** the Home Assistant API is encrypted with `api_key`. ESPHome OTA uploads need `ota_password`, and the web page (including its firmware upload) needs `web_username` / `web_password` with digest login. ESPHome checks the OTA password, but it doesn't encrypt the firmware image while it's uploaded, and the web page uses plain HTTP, so only update the clock from a network you trust.
+- **Security:** the Home Assistant API and ESPHome OTA uploads are both encrypted and authenticated with `api_key`. The web page (including its firmware upload) needs `web_username` / `web_password` with digest login, but it uses plain HTTP, so only use the web upload from a network you trust.
 - The clock doesn't need Home Assistant. ESPHome normally reboots a device when no Home Assistant client has connected for 15 minutes; that's turned off here (`api: reboot_timeout: 0s`), so the clock keeps running on its own.
 - The upstream GC9B72 init ends with `[0x36, 0x00]` (MADCTL). It's left out here, because sending it stops ESPHome's `rotation:` option from working.
 

@@ -83,11 +83,11 @@ api:
   reboot_timeout: 0s
 
 ota:
-  # Uploads from the ESPHome CLI / dashboard need this password, so nobody
-  # else on the network can flash the clock. (ESPHome OTA authenticates with
-  # the password but doesn't encrypt the firmware image itself.)
+  # Uploads from the ESPHome CLI / dashboard are encrypted and authenticated
+  # with the api_key above (Noise protocol), so nobody else on the network
+  # can read or replace the firmware.
   - platform: esphome
-    password: !secret ota_password
+    encryption: {}
   # Manual update from a browser: http://<device-ip>/ -> "OTA Update" at the
   # bottom of the page. Upload the OTA ("legacy") .bin, not the factory one.
   - platform: web_server
